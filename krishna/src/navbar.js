@@ -4,6 +4,7 @@ import "./navbar.css";
 
 function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -16,15 +17,19 @@ function Navbar() {
 
   const isLoggedIn = !!user && localStorage.getItem("isLoggedIn") === "true";
   const isAdmin =
-    user?.role === "admin" || localStorage.getItem("userRole") === "admin";
+    String(user?.role || "").toLowerCase() === "admin" ||
+    String(localStorage.getItem("userRole") || "").toLowerCase() === "admin" ||
+    localStorage.getItem("isAdmin") === "true";
 
   const handleLogout = () => {
     localStorage.clear();
+    setMenuOpen(false);
     navigate("/login", { replace: true });
   };
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    setMenuOpen(false);
     navigate(`/?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
@@ -41,21 +46,24 @@ function Navbar() {
 
   return (
     <header className="amz-header">
-      {/* TOP BAR */}
       <div className="amz-top-bar">
         <div className="amz-left-cluster">
-          <Link to="/" className="amz-logo">
+          <Link
+            to="/"
+            className="amz-logo"
+            onClick={() => setMenuOpen(false)}
+          >
             <img src="/logo.jpeg" alt="Dog Canine Sanctuary" />
             <div>
               <div className="amz-logo-title">DogCanine</div>
               <div className="amz-logo-sub">.SANCTUARY</div>
             </div>
           </Link>
-        </div>
 
-        <div className="amz-location">
-          <span>📍 Rescue & Adoption Hub</span>
-          <strong>Surat, Gujarat 394210</strong>
+          <div className="amz-location">
+            <span>📍 Rescue &amp; Adoption Hub</span>
+            <strong>Surat, Gujarat 394210</strong>
+          </div>
         </div>
 
         <form className="amz-search-form" onSubmit={handleSearchSubmit}>
@@ -63,7 +71,7 @@ function Navbar() {
           <input
             type="text"
             className="amz-search-input"
-            placeholder="Search Labrador, Indie, Golden Retriever, Puppies..."
+            placeholder="Search Labrador, Indie, Golden Retriever..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -81,8 +89,12 @@ function Navbar() {
               </div>
 
               {isAdmin && (
-                <Link to="/admin" className="amz-admin-pill">
-                  ♛ Admin ERP
+                <Link
+                  to="/admin"
+                  className="amz-admin-pill"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Admin ERP
                 </Link>
               )}
 
@@ -96,41 +108,63 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="amz-action-box">
+              <Link
+                to="/login"
+                className="amz-action-box"
+                onClick={() => setMenuOpen(false)}
+              >
                 <span>Hello, Sign in</span>
-                <strong>Account & Adoption</strong>
+                <strong>Account &amp; Adoption</strong>
               </Link>
-              <Link to="/signup" className="amz-admin-pill">
+              <Link
+                to="/signup"
+                className="amz-admin-pill"
+                onClick={() => setMenuOpen(false)}
+              >
                 Sign Up
               </Link>
             </>
           )}
 
-          <Link to="/donate" className="amz-action-box">
-            <span>❤️ Support</span>
-            <strong>₹500 Meal</strong>
+          <Link
+            to="/donate"
+            className="amz-donate-pill"
+            onClick={() => setMenuOpen(false)}
+          >
+            Donate • ₹500
           </Link>
+
+          <button
+            type="button"
+            className="amz-menu-toggle"
+            aria-label="Toggle Menu"
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
         </div>
       </div>
 
-      {/* BOTTOM NAVIGATION BAR */}
-      <div className="amz-sub-bar">
+      <div className={`amz-sub-bar ${menuOpen ? "open" : ""}`}>
         <div className="amz-sub-links">
-          {navLinks.map((item) => (
-            <Link
-              key={item.name}
-              to={item.path}
-              className={`amz-sub-link ${
-                location.pathname === item.path ? "active" : ""
-              }`}
-            >
-              {item.name}
-            </Link>
-          ))}
-        </div>
+          <div className="amz-nav-group">
+            {navLinks.map((item) => (
+              <Link
+                key={item.name}
+                to={item.path}
+                onClick={() => setMenuOpen(false)}
+                className={`amz-sub-link ${
+                  location.pathname === item.path ? "active" : ""
+                }`}
+              >
+                {item.name}
+              </Link>
+            ))}
+          </div>
 
-        <div className="amz-helpline-badge">
-          🚑 24/7 Rescue: +91 81401 89202
+          <div className="amz-helpline-badge">
+            🚑 24/7 Rescue: +91 81401 89202
+          </div>
         </div>
       </div>
     </header>

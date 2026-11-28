@@ -1,7 +1,31 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import "./volunteer.css";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+
+const ROLES = [
+  {
+    name: "Feeding & Kennel Care",
+    icon: "🍲",
+    hint: "Meals, water bowls & clean shelter spaces",
+  },
+  {
+    name: "Dog Walking & Socialization",
+    icon: "🐾",
+    hint: "Gentle walks, play & building trust",
+  },
+  {
+    name: "Medical & Vet Assistance",
+    icon: "🩺",
+    hint: "Supporting vet checks & recovery care",
+  },
+  {
+    name: "Emergency Rescue Transport",
+    icon: "🚑",
+    hint: "Helping coordinate safe pickup in Surat",
+  },
+];
 
 function Volunteer() {
   const navigate = useNavigate();
@@ -28,7 +52,12 @@ function Volunteer() {
       const data = await res.json();
       if (data.success) {
         setSuccess(true);
-        setForm({ name: "", email: "", phone: "", activity: "Feeding & Kennel Care" });
+        setForm({
+          name: "",
+          email: "",
+          phone: "",
+          activity: "Feeding & Kennel Care",
+        });
       } else {
         setErrorMsg(data.message || "Failed to register.");
       }
@@ -39,68 +68,115 @@ function Volunteer() {
     }
   };
 
-  const inputStyle = {
-    width: "100%",
-    padding: "11px 13px",
-    borderRadius: "4px",
-    border: "1px solid #d1d5db",
-    fontSize: "14px",
-    boxSizing: "border-box",
-    background: "#ffffff",
-  };
+  const shifts = [
+    {
+      icon: "🌅",
+      time: "7:30 AM – 10:30 AM",
+      title: "Morning Feeding Shift",
+      badge: "DAILY MORNING",
+      tone: "navy",
+      desc: "Assist caretakers in preparing puppy starter kibble, boiled rice, and clean water bowls.",
+    },
+    {
+      icon: "🌇",
+      time: "4:30 PM – 6:30 PM",
+      title: "Evening Walk & Socialization",
+      badge: "DAILY EVENING",
+      tone: "green",
+      desc: "Help rescued dogs build confidence and trust with people before adoption.",
+    },
+    {
+      icon: "🩺",
+      time: "Sundays",
+      title: "Weekend Vet Camp & Grooming",
+      badge: "SUNDAY DRIVE",
+      tone: "amber",
+      desc: "Support our veterinary doctors during anti-tick baths and vaccination drives.",
+    },
+  ];
+
+  const activeRoleInfo =
+    ROLES.find((r) => r.name === form.activity) || ROLES[0];
 
   return (
-    <main style={{ background: "#f1f3f6", paddingTop: "108px", paddingBottom: "28px", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: "1520px", margin: "0 auto", padding: "0 20px" }}>
-        {/* ONLY CLEAN BACK BUTTON */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+    <main className="volunteer-page">
+      <div className="volunteer-container">
+        {/* TOP BAR */}
+        <div className="volunteer-top-bar">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #cbd5e1",
-              color: "#111827",
-              padding: "6px 14px",
-              borderRadius: "4px",
-              fontSize: "13px",
-              fontWeight: "700",
-              cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-            }}
+            className="volunteer-back-btn"
           >
             ← Back
           </button>
 
-          <span style={{ fontSize: "12.5px", fontWeight: "700", color: "#2874f0" }}>
-            🤝 100+ Active Volunteers in Surat
+          <span className="volunteer-program-pill">
+            🐾 Community Volunteer Program • Surat
           </span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: "20px", alignItems: "start" }}>
-          <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-            <div style={{ background: "#2874f0", color: "#ffffff", padding: "14px 20px", fontWeight: "800", fontSize: "15px" }}>
-              🤝 SANCTUARY VOLUNTEER ENROLLMENT FORM
+        {/* NAVY HERO BANNER */}
+        <section className="volunteer-hero-banner">
+          <div className="volunteer-hero-top">
+            <div>
+              <span className="volunteer-hero-badge">
+                DOGCANINE SANCTUARY • SURAT
+              </span>
+              <h1>
+                Become a <span>Sanctuary Volunteer</span>
+              </h1>
+              <p>
+                Join our feeding, walking, medical assistance, and care shifts at
+                DogCanine Sanctuary and help rescued dogs heal and find loving
+                homes.
+              </p>
             </div>
 
-            <div style={{ padding: "24px" }}>
+            <div className="volunteer-hero-stats">
+              <div className="volunteer-hero-stat">
+                <strong>3 Shifts</strong>
+                <span>Morning, Evening &amp; Sunday</span>
+              </div>
+              <div className="volunteer-hero-stat">
+                <strong>4 Roles</strong>
+                <span>Care, Walk, Vet &amp; Rescue</span>
+              </div>
+              <div className="volunteer-hero-stat">
+                <strong>Surat Hub</strong>
+                <span>Guided by Care Team</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2-COLUMN FULL-WIDTH GRID */}
+        <div className="volunteer-grid">
+          {/* LEFT: ENROLLMENT FORM */}
+          <div className="volunteer-form-card">
+            <div className="volunteer-form-banner">
+              <span>Sanctuary Volunteer Enrollment Form</span>
+              <span className="volunteer-banner-chip">OPEN FOR REGISTRATION</span>
+            </div>
+
+            <div className="volunteer-form-body">
               {success && (
-                <div style={{ background: "#ecfdf5", border: "1px solid #10b981", color: "#065f46", padding: "14px", borderRadius: "4px", marginBottom: "16px", fontSize: "13.5px" }}>
-                  🎉 Registration Submitted! Our team will review your profile and assign a shift soon.
+                <div className="volunteer-alert-success">
+                  <strong>Registration Submitted!</strong> Our team will review
+                  your profile and assign a shift soon.
                 </div>
               )}
 
               {errorMsg && (
-                <div style={{ background: "#fee2e2", color: "#b91c1c", padding: "10px 12px", borderRadius: "4px", marginBottom: "14px", fontSize: "13px" }}>
-                  ⚠️ {errorMsg}
-                </div>
+                <div className="volunteer-alert-error">{errorMsg}</div>
               )}
 
-              <form onSubmit={handleSubmit} style={{ display: "grid", gap: "14px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>FULL NAME *</label>
+              <form onSubmit={handleSubmit} className="volunteer-form">
+                <div className="volunteer-field">
+                  <label htmlFor="vol-name">FULL NAME *</label>
                   <input
-                    style={inputStyle}
+                    id="vol-name"
+                    className="volunteer-input"
                     placeholder="Enter your full name"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -108,81 +184,142 @@ function Volunteer() {
                   />
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>EMAIL ADDRESS *</label>
+                <div className="volunteer-form-row">
+                  <div className="volunteer-field">
+                    <label htmlFor="vol-email">EMAIL ADDRESS *</label>
                     <input
+                      id="vol-email"
                       type="email"
-                      style={inputStyle}
+                      className="volunteer-input"
                       placeholder="you@example.com"
                       value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      onChange={(e) =>
+                        setForm({ ...form, email: e.target.value })
+                      }
                       required
                     />
                   </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>MOBILE NUMBER *</label>
+
+                  <div className="volunteer-field">
+                    <label htmlFor="vol-phone">MOBILE NUMBER *</label>
                     <input
+                      id="vol-phone"
                       type="tel"
-                      style={inputStyle}
+                      className="volunteer-input"
                       placeholder="+91 98765 43210"
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) =>
+                        setForm({ ...form, phone: e.target.value })
+                      }
                       required
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>SELECT VOLUNTEER ROLE *</label>
+                <div className="volunteer-field">
+                  <label>QUICK ROLE PICKER *</label>
+                  <div className="volunteer-role-picker">
+                    {ROLES.map((role) => {
+                      const selected = form.activity === role.name;
+                      return (
+                        <button
+                          key={role.name}
+                          type="button"
+                          onClick={() =>
+                            setForm({ ...form, activity: role.name })
+                          }
+                          className={`volunteer-role-chip ${
+                            selected ? "is-selected" : ""
+                          }`}
+                        >
+                          <span className="volunteer-role-icon">
+                            {role.icon}
+                          </span>
+                          <span>
+                            <strong>{role.name}</strong>
+                            <small>{role.hint}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="volunteer-field">
+                  <label htmlFor="vol-activity">SELECTED VOLUNTEER ROLE *</label>
                   <select
-                    style={inputStyle}
+                    id="vol-activity"
+                    className="volunteer-input"
                     value={form.activity}
-                    onChange={(e) => setForm({ ...form, activity: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, activity: e.target.value })
+                    }
                   >
-                    <option value="Feeding & Kennel Care">🍽️ Feeding & Kennel Care</option>
-                    <option value="Dog Walking & Socialization">🐕 Dog Walking & Socialization</option>
-                    <option value="Medical & Vet Assistance">🩺 Medical & Vet Assistance</option>
-                    <option value="Emergency Rescue Transport">🚑 Emergency Rescue Transport</option>
+                    {ROLES.map((role) => (
+                      <option key={role.name} value={role.name}>
+                        {role.name}
+                      </option>
+                    ))}
                   </select>
+                  <div className="volunteer-selected-note">
+                    {activeRoleInfo.icon} Selected:{" "}
+                    <strong>{activeRoleInfo.name}</strong> —{" "}
+                    {activeRoleInfo.hint}
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{
-                    padding: "14px",
-                    borderRadius: "3px",
-                    border: "none",
-                    background: "#fb641b",
-                    color: "#ffffff",
-                    fontWeight: "800",
-                    fontSize: "15px",
-                    cursor: "pointer",
-                  }}
+                  className="volunteer-submit-btn"
                 >
-                  {loading ? "SUBMITTING..." : "REGISTER AS VOLUNTEER"}
+                  {loading ? "Submitting..." : "Register as Volunteer →"}
                 </button>
               </form>
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", padding: "24px" }}>
-            <h2 style={{ margin: "0 0 12px", fontSize: "18px", fontWeight: "800", color: "#212121" }}>
-              Available Sanctuary Volunteer Shifts
-            </h2>
-            <div style={{ display: "grid", gap: "12px" }}>
-              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "4px", border: "1px solid #e2e8f0" }}>
-                <strong style={{ color: "#2874f0" }}>🍽️ Morning Feeding Shift (7:30 AM – 10:30 AM)</strong>
-                <p style={{ margin: "4px 0 0", fontSize: "13.5px", color: "#475569" }}>Assist kennel boys in preparing puppy starter kibble, boiled rice, and clean water bowls.</p>
+          {/* RIGHT: AVAILABLE SHIFTS */}
+          <div className="volunteer-shifts-card">
+            <div className="volunteer-shifts-head">
+              <div>
+                <span className="volunteer-amber-tag">SHIFT SCHEDULE</span>
+                <h2>Available Sanctuary Volunteer Shifts</h2>
               </div>
-              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "4px", border: "1px solid #e2e8f0" }}>
-                <strong style={{ color: "#388e3c" }}>🐕 Evening Walk & Socialization (4:30 PM – 6:30 PM)</strong>
-                <p style={{ margin: "4px 0 0", fontSize: "13.5px", color: "#475569" }}>Help shy rescued dogs build confidence and trust with humans before adoption.</p>
-              </div>
-              <div style={{ background: "#f8fafc", padding: "14px", borderRadius: "4px", border: "1px solid #e2e8f0" }}>
-                <strong style={{ color: "#d97706" }}>🩺 Weekend Vet Camp & Grooming (Sundays)</strong>
-                <p style={{ margin: "4px 0 0", fontSize: "13.5px", color: "#475569" }}>Support Dr. Aarav Sharma and Dr. Priya Nair during anti-tick baths and vaccination drives.</p>
+              <span className="volunteer-count-badge">3 SHIFTS</span>
+            </div>
+
+            <div className="volunteer-shifts-list">
+              {shifts.map((shift) => (
+                <div
+                  key={shift.title}
+                  className={`volunteer-shift-item tone-${shift.tone}`}
+                >
+                  <div className="volunteer-shift-top">
+                    <div className="volunteer-shift-title-wrap">
+                      <span className="volunteer-shift-emoji">
+                        {shift.icon}
+                      </span>
+                      <strong className="volunteer-shift-title">
+                        {shift.title} ({shift.time})
+                      </strong>
+                    </div>
+                    <span className="volunteer-shift-badge">{shift.badge}</span>
+                  </div>
+                  <p>{shift.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="volunteer-footer-note">
+              <span>Want to support meals or reach out directly?</span>
+              <div className="volunteer-footer-links">
+                <Link to="/donate" className="volunteer-chip-link">
+                  Support • ₹500 Meal
+                </Link>
+                <Link to="/contact" className="volunteer-chip-link">
+                  Contact Desk
+                </Link>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./donation.css";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
 
@@ -35,11 +36,11 @@ function Donation() {
     setErrorMsg("");
 
     if (!finalAmount || finalAmount < 10) {
-      setErrorMsg("Please select or enter a valid donation amount (minimum ₹10).");
+      setErrorMsg("Please select or enter a valid amount (minimum ₹10).");
       return;
     }
     if (!donorName.trim()) {
-      setErrorMsg("Please enter your full name for the official receipt.");
+      setErrorMsg("Please enter your full name for the receipt.");
       return;
     }
 
@@ -70,7 +71,7 @@ function Donation() {
           }),
         });
       } else {
-        setErrorMsg(data.message || "Unable to record donation.");
+        setErrorMsg(data.message || "Unable to record contribution.");
       }
     } catch {
       setErrorMsg("Server connection error. Please check backend.");
@@ -80,111 +81,143 @@ function Donation() {
   };
 
   const slabs = [
-    { val: 250, label: "1 Week Kibble" },
-    { val: 500, label: "Vaccination" },
-    { val: 1100, label: "Full Medical Care" },
-    { val: 2500, label: "Rescue Surgery" },
+    { val: 250, label: "1 Week Kibble", badge: "MEAL CARE" },
+    { val: 500, label: "Vaccination", badge: "POPULAR" },
+    { val: 1100, label: "Full Medical Care", badge: "VET & DIET" },
+    { val: 2500, label: "Rescue Surgery", badge: "CRITICAL CARE" },
   ];
 
+  const activeSlab = slabs.find(
+    (s) => !customAmount && Number(amount) === s.val
+  );
+
   return (
-    <main style={{ background: "#f1f3f6", paddingTop: "108px", paddingBottom: "28px", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: "1520px", margin: "0 auto", padding: "0 20px" }}>
-        {/* ONLY CLEAN BACK BUTTON */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+    <main className="donation-page">
+      <div className="donation-container">
+        {/* TOP BAR */}
+        <div className="donation-top-bar">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #cbd5e1",
-              color: "#111827",
-              padding: "6px 14px",
-              borderRadius: "4px",
-              fontSize: "13px",
-              fontWeight: "700",
-              cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-            }}
+            className="donation-back-btn"
           >
             ← Back
           </button>
 
-          <span style={{ fontSize: "12.5px", fontWeight: "700", color: "#388e3c" }}>
-            🔒 256-BIT SSL SECURE SPONSORSHIP CHECKOUT
+          <span className="donation-top-badge">
+            🐾 Sanctuary Care &amp; Meal Support • Surat
           </span>
         </div>
 
-        {/* OFFICIAL RECEIPT MODAL */}
-        {receipt ? (
-          <div style={{ maxWidth: "600px", margin: "0 auto", background: "#ffffff", borderRadius: "6px", padding: "28px", border: "1px solid #cbd5e1", boxShadow: "0 4px 16px rgba(0,0,0,0.08)" }}>
-            <div style={{ textAlign: "center", borderBottom: "1px dashed #cbd5e1", paddingBottom: "16px", marginBottom: "16px" }}>
-              <span style={{ background: "#dcfce7", color: "#15803d", fontSize: "12px", fontWeight: "800", padding: "4px 12px", borderRadius: "4px" }}>
-                ✔ OFFICIAL CONTRIBUTION RECEIPT
+        {/* NAVY HERO BANNER */}
+        <section className="donation-hero">
+          <div className="donation-hero-grid">
+            <div>
+              <span className="donation-hero-pill">
+                DOGCANINE SANCTUARY • SURAT
               </span>
-              <h2 style={{ margin: "10px 0 4px", fontSize: "24px", color: "#0f172a" }}>Dog Canine Sanctuary</h2>
-              <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>Surat, Gujarat • Helpline: +91 81401 89202</p>
+              <h1>
+                Support <span>Sanctuary Care</span>
+              </h1>
+              <p>
+                Choose a sponsorship slab, enter your details, and generate an
+                instant receipt for food, vaccination, and rescue care.
+              </p>
             </div>
 
-            <div style={{ display: "grid", gap: "10px", fontSize: "14px", marginBottom: "20px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Receipt No:</span>
+            <div className="donation-hero-stats">
+              <div className="donation-stat-box">
+                <strong>100%</strong>
+                <span>Direct Care Focus</span>
+              </div>
+              <div className="donation-stat-box">
+                <strong>Instant</strong>
+                <span>Printable Receipt</span>
+              </div>
+              <div className="donation-stat-box">
+                <strong>24/7</strong>
+                <span>Rescue &amp; Vet Desk</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {receipt ? (
+          <div className="donation-receipt-card">
+            <div className="donation-receipt-head">
+              <span className="donation-receipt-badge">
+                ✓ Contribution Receipt
+              </span>
+              <h2>DogCanine Sanctuary</h2>
+              <p>Surat, Gujarat • Helpline: +91 81401 89202</p>
+            </div>
+
+            <div className="donation-receipt-rows">
+              <div>
+                <span>Receipt No:</span>
                 <strong>#{receipt.id}</strong>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Donor Name:</span>
+              <div>
+                <span>Name:</span>
                 <strong>{receipt.name}</strong>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Payment Mode:</span>
+              <div>
+                <span>Payment Mode:</span>
                 <strong>{receipt.method}</strong>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Date:</span>
+              <div>
+                <span>Date:</span>
                 <strong>{receipt.date}</strong>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "18px", borderTop: "1px solid #e2e8f0", paddingTop: "10px" }}>
-                <strong>Amount Sponsored:</strong>
-                <strong style={{ color: "#15803d" }}>₹{receipt.amount}</strong>
+              <div className="is-total">
+                <strong>Amount:</strong>
+                <strong>₹{receipt.amount}</strong>
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            <div className="donation-receipt-actions">
               <button
                 type="button"
                 onClick={() => window.print()}
-                style={{ padding: "12px", background: "#131921", color: "#febd69", border: "none", borderRadius: "4px", fontWeight: "800", cursor: "pointer" }}
+                className="donation-print-btn"
               >
-                🖨️ Print / Save PDF
+                Print / Save PDF
               </button>
               <button
                 type="button"
                 onClick={() => setReceipt(null)}
-                style={{ padding: "12px", background: "#fb641b", color: "#ffffff", border: "none", borderRadius: "4px", fontWeight: "800", cursor: "pointer" }}
+                className="donation-again-btn"
               >
-                Donate Again
+                Contribute Again
               </button>
             </div>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: "20px", alignItems: "start" }}>
-            {/* LEFT: AMOUNT & BILLING DETAILS */}
-            <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-              <div style={{ background: "#2874f0", color: "#ffffff", padding: "14px 20px", fontWeight: "800", fontSize: "15px" }}>
-                ❤️ DOG CANINE SANCTUARY — OFFICIAL SPONSORSHIP CHECKOUT
+          <div className="donation-grid">
+            {/* LEFT: AMOUNT & DETAILS */}
+            <div className="donation-card">
+              <div className="donation-card-header navy">
+                <span>Sponsorship Amount &amp; Details</span>
+                <span className="donation-header-chip">STEP 1 &amp; 2</span>
               </div>
 
-              <div style={{ padding: "24px" }}>
+              <div className="donation-card-body">
                 {errorMsg && (
-                  <div style={{ background: "#fee2e2", color: "#b91c1c", padding: "10px 12px", borderRadius: "4px", marginBottom: "14px", fontSize: "13px" }}>
-                    ⚠️ {errorMsg}
-                  </div>
+                  <div className="donation-error-box">{errorMsg}</div>
                 )}
 
-                <strong style={{ display: "block", fontSize: "13px", color: "#374151", marginBottom: "10px" }}>
-                  Step 1: Select Sponsorship Amount
-                </strong>
+                <div className="donation-step-row">
+                  <strong className="donation-step-title">
+                    Step 1: Select Amount
+                  </strong>
+                  {activeSlab && (
+                    <span className="donation-active-slab-tag">
+                      Selected: {activeSlab.label}
+                    </span>
+                  )}
+                </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
+                <div className="donation-slabs-grid">
                   {slabs.map((s) => {
                     const active = !customAmount && amount === s.val;
                     return (
@@ -195,68 +228,72 @@ function Donation() {
                           setAmount(s.val);
                           setCustomAmount("");
                         }}
-                        style={{
-                          padding: "12px",
-                          borderRadius: "4px",
-                          border: active ? "2px solid #fb641b" : "1px solid #d1d5db",
-                          background: active ? "#fff7ed" : "#ffffff",
-                          textAlign: "left",
-                          cursor: "pointer",
-                        }}
+                        className={`donation-slab-btn ${
+                          active ? "is-active" : ""
+                        }`}
                       >
-                        <div style={{ fontSize: "16px", fontWeight: "800", color: "#111827" }}>₹{s.val}</div>
-                        <div style={{ fontSize: "12px", color: "#64748b" }}>{s.label}</div>
+                        <div className="donation-slab-top">
+                          <span className="donation-slab-amt">₹{s.val}</span>
+                          <span className="donation-slab-tag">{s.badge}</span>
+                        </div>
+                        <div className="donation-slab-label">{s.label}</div>
                       </button>
                     );
                   })}
                 </div>
 
-                <div style={{ marginBottom: "18px" }}>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "4px" }}>
+                <div className="donation-custom-wrap">
+                  <label htmlFor="don-custom-amt">
                     Or Enter Custom Amount (₹ INR)
                   </label>
                   <input
+                    id="don-custom-amt"
                     type="number"
                     placeholder="Enter amount (e.g. 1500)"
                     value={customAmount}
                     onChange={(e) => setCustomAmount(e.target.value)}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: "4px", border: "1px solid #d1d5db", fontSize: "14px", boxSizing: "border-box" }}
+                    className="donation-input"
                   />
                 </div>
 
-                <strong style={{ display: "block", fontSize: "13px", color: "#374151", marginBottom: "10px" }}>
-                  Step 2: Billing & Receipt Details
+                <strong className="donation-step-title">
+                  Step 2: Receipt Details
                 </strong>
 
-                <div style={{ display: "grid", gap: "12px" }}>
+                <div className="donation-fields-stack">
                   <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "4px" }}>Full Name *</label>
+                    <label htmlFor="don-name">Full Name *</label>
                     <input
+                      id="don-name"
                       placeholder="Enter your full name"
                       value={donorName}
                       onChange={(e) => setDonorName(e.target.value)}
-                      style={{ width: "100%", padding: "10px 12px", borderRadius: "4px", border: "1px solid #d1d5db", fontSize: "14px", boxSizing: "border-box" }}
+                      className="donation-input"
                     />
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+
+                  <div className="donation-two-col">
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "4px" }}>Email (For Receipt)</label>
+                      <label htmlFor="don-email">Email</label>
                       <input
+                        id="don-email"
                         type="email"
                         placeholder="you@example.com"
                         value={donorEmail}
                         onChange={(e) => setDonorEmail(e.target.value)}
-                        style={{ width: "100%", padding: "10px 12px", borderRadius: "4px", border: "1px solid #d1d5db", fontSize: "14px", boxSizing: "border-box" }}
+                        className="donation-input"
                       />
                     </div>
+
                     <div>
-                      <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "4px" }}>Mobile Number</label>
+                      <label htmlFor="don-phone">Mobile Number</label>
                       <input
+                        id="don-phone"
                         type="tel"
                         placeholder="+91 98765 43210"
                         value={donorPhone}
                         onChange={(e) => setDonorPhone(e.target.value)}
-                        style={{ width: "100%", padding: "10px 12px", borderRadius: "4px", border: "1px solid #d1d5db", fontSize: "14px", boxSizing: "border-box" }}
+                        className="donation-input"
                       />
                     </div>
                   </div>
@@ -264,67 +301,67 @@ function Donation() {
               </div>
             </div>
 
-            {/* RIGHT: UPI QR / CARD PAYMENT BOX */}
-            <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-              <div style={{ background: "#131921", color: "#ffffff", padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            {/* RIGHT: PAYMENT BOX */}
+            <div className="donation-card donation-payment-card">
+              <div className="donation-payment-banner">
                 <div>
-                  <div style={{ fontSize: "11px", color: "#cbd5e1", fontWeight: "700" }}>PAYABLE AMOUNT</div>
-                  <div style={{ fontSize: "26px", fontWeight: "800", color: "#febd69" }}>₹{finalAmount || 0}</div>
+                  <div className="donation-banner-sub">SELECTED AMOUNT</div>
+                  <div className="donation-banner-amt">₹{finalAmount || 0}</div>
                 </div>
-                <div style={{ textAlign: "right", fontSize: "12px", color: "#4ade80", fontWeight: "700" }}>
-                  Zero Platform Fee<br />Instant Receipt
+                <div className="donation-banner-right">
+                  <strong>Instant Receipt</strong>
+                  <span>{paymentMethod}</span>
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", borderBottom: "1px solid #e5e7eb" }}>
+              <div className="donation-tabs">
                 {["UPI / QR", "Debit/Credit Card", "Net Banking"].map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setPaymentMethod(tab)}
-                    style={{
-                      padding: "11px 6px",
-                      border: "none",
-                      borderBottom: paymentMethod === tab ? "3px solid #2874f0" : "3px solid transparent",
-                      background: paymentMethod === tab ? "#f8fafc" : "#ffffff",
-                      fontWeight: "700",
-                      fontSize: "12.5px",
-                      cursor: "pointer",
-                    }}
+                    className={`donation-tab-btn ${
+                      paymentMethod === tab ? "is-active" : ""
+                    }`}
                   >
                     {tab}
                   </button>
                 ))}
               </div>
 
-              <div style={{ padding: "22px", textAlign: "center" }}>
+              <div className="donation-payment-body">
                 {paymentMethod === "UPI / QR" ? (
                   <>
-                    <div style={{ fontSize: "13px", color: "#475569", marginBottom: "12px" }}>
-                      Scan QR using GPay, PhonePe, Paytm, or BHIM
+                    <div className="donation-qr-caption">
+                      Scan QR using any UPI app (GPay, PhonePe, Paytm, BHIM)
                     </div>
-                    <img
-                      src={qrImageUrl}
-                      alt="UPI QR Code"
-                      style={{ width: "185px", height: "185px", margin: "0 auto 14px", border: "1px solid #e2e8f0", padding: "6px", borderRadius: "4px" }}
-                    />
-                    <div style={{ background: "#f8fafc", padding: "10px 14px", borderRadius: "4px", border: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
-                      <div style={{ textAlign: "left" }}>
-                        <div style={{ fontSize: "10.5px", color: "#64748b", fontWeight: "700" }}>SANCTUARY UPI ID</div>
-                        <strong style={{ fontSize: "13.5px" }}>{upiId}</strong>
+
+                    <div className="donation-qr-frame">
+                      <img src={qrImageUrl} alt="UPI QR Code" />
+                    </div>
+
+                    <div className="donation-upi-box">
+                      <div>
+                        <div className="donation-upi-label">SANCTUARY UPI ID</div>
+                        <strong className="donation-upi-val">{upiId}</strong>
                       </div>
                       <button
                         type="button"
                         onClick={handleCopyUpi}
-                        style={{ background: "#131921", color: "#ffffff", border: "none", padding: "6px 12px", borderRadius: "4px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                        className="donation-copy-btn"
                       >
-                        {copiedUpi ? "Copied ✔" : "Copy UPI ID"}
+                        {copiedUpi ? "✓ Copied" : "Copy UPI ID"}
                       </button>
                     </div>
                   </>
                 ) : (
-                  <div style={{ padding: "24px 12px", background: "#f8fafc", borderRadius: "4px", border: "1px solid #e2e8f0", marginBottom: "16px", fontSize: "13.5px", color: "#475569" }}>
-                    Enter your name on the left and click confirm below to complete your <strong>{paymentMethod}</strong> contribution of <strong>₹{finalAmount}</strong>.
+                  <div className="donation-alt-box">
+                    <span className="donation-alt-badge">PAYMENT MODE</span>
+                    <p>
+                      Enter your name on the left and confirm below to record
+                      your <strong>{paymentMethod}</strong> contribution of{" "}
+                      <strong>₹{finalAmount || 0}</strong>.
+                    </p>
                   </div>
                 )}
 
@@ -332,19 +369,11 @@ function Donation() {
                   type="button"
                   onClick={handleConfirmDonation}
                   disabled={loading}
-                  style={{
-                    width: "100%",
-                    padding: "14px",
-                    borderRadius: "3px",
-                    border: "none",
-                    background: "#fb641b",
-                    color: "#ffffff",
-                    fontWeight: "800",
-                    fontSize: "15px",
-                    cursor: "pointer",
-                  }}
+                  className="donation-confirm-btn"
                 >
-                  {loading ? "GENERATING RECEIPT..." : `Confirm & Generate ₹${finalAmount || 0} Receipt →`}
+                  {loading
+                    ? "Generating Receipt..."
+                    : `Confirm & Generate ₹${finalAmount || 0} Receipt →`}
                 </button>
               </div>
             </div>

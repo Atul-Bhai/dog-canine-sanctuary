@@ -5,6 +5,8 @@ import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import "./style.css";
 import App from "./App";
 
+document.title = "DogCanine Sanctuary | Care & Rescue";
+
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />

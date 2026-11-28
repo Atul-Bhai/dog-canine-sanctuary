@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./ForgotPassword.css";
 
 const API_URL =
@@ -7,6 +7,7 @@ const API_URL =
 
 function ForgotPassword() {
   const navigate = useNavigate();
+  const redirectTimerRef = useRef(null);
 
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -15,11 +16,26 @@ function ForgotPassword() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setMessage("");
     setError("");
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setError("Please enter your registered email address.");
+      return;
+    }
 
     if (newPassword.length < 6) {
       setError("New password must be at least 6 characters long.");
@@ -40,7 +56,7 @@ function ForgotPassword() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: email.trim().toLowerCase(),
+          email: cleanEmail,
           newPassword,
         }),
       });
@@ -59,7 +75,7 @@ function ForgotPassword() {
       setNewPassword("");
       setConfirmPassword("");
 
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         navigate("/login", { replace: true });
       }, 2000);
     } catch (err) {
@@ -72,36 +88,32 @@ function ForgotPassword() {
 
   return (
     <section className="forgot-page">
-      <div className="forgot-decoration forgot-decoration-one" />
-      <div className="forgot-decoration forgot-decoration-two" />
-
       <div className="forgot-wrapper">
         {/* LEFT BRAND PANEL */}
         <div className="forgot-brand">
           <Link to="/" className="forgot-logo-box">
-            <img src="/logo.jpeg" alt="Dog Canine Sanctuary" />
+            <img src="/logo.jpeg" alt="DogCanine Sanctuary" />
           </Link>
 
-          <div className="forgot-brand-name">DOG CANINE</div>
-          <div className="forgot-brand-subtitle">SANCTUARY</div>
+          <div className="forgot-brand-name">DogCanine</div>
+          <div className="forgot-brand-subtitle">SANCTUARY • SURAT</div>
           <div className="forgot-line" />
 
           <h1>
-            Don't worry.
+            Don&apos;t worry.
             <br />
-            We've got
-            <span> you.</span>
+            We&apos;ve got <span>you.</span>
           </h1>
 
           <p>
-            Reset your password securely and get back to your Dog Canine
+            Reset your password securely and get back to your DogCanine
             Sanctuary account.
           </p>
 
           <div className="forgot-brand-points">
             <div>
               <span>🐾</span>
-              <strong>Safe & Secure</strong>
+              <strong>Safe &amp; Secure</strong>
             </div>
 
             <div>
@@ -111,40 +123,31 @@ function ForgotPassword() {
 
             <div>
               <span>❤️</span>
-              <strong>Dog-Loving Community</strong>
+              <strong>Surat Rescue Desk</strong>
             </div>
           </div>
         </div>
 
         {/* FORM PANEL */}
         <div className="forgot-card">
-          {/* TOP BACK ARROW */}
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "transparent",
-              border: "none",
-              color: "#6b7280",
-              fontSize: "14px",
-              fontWeight: "600",
-              cursor: "pointer",
-              padding: "0 0 12px 0",
-            }}
-          >
-            ← Back to Login
-          </button>
+          <div className="forgot-nav-row">
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="forgot-back-btn"
+            >
+              ← Back to Login
+            </button>
 
-          <div className="forgot-icon">🔑</div>
+            <Link to="/" className="forgot-home-link">
+              Home
+            </Link>
+          </div>
 
           <div className="forgot-eyebrow">ACCOUNT RECOVERY</div>
 
           <h2>
-            Reset Your
-            <span> Password</span>
+            Reset Your <span>Password</span>
           </h2>
 
           <p className="forgot-description">
@@ -153,7 +156,7 @@ function ForgotPassword() {
 
           {error && (
             <div className="forgot-alert forgot-alert-error">
-              <span>!</span>
+              <span className="forgot-alert-badge">!</span>
               <div>
                 <strong>Something went wrong</strong>
                 <p>{error}</p>
@@ -163,7 +166,7 @@ function ForgotPassword() {
 
           {message && (
             <div className="forgot-alert forgot-alert-success">
-              <span>✓</span>
+              <span className="forgot-alert-badge">✓</span>
               <div>
                 <strong>Success</strong>
                 <p>{message}</p>
@@ -171,53 +174,62 @@ function ForgotPassword() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit}>
-            <label htmlFor="forgot-email">Registered Email Address</label>
-            <div className="forgot-input">
-              <span>✉</span>
-              <input
-                id="forgot-email"
-                type="email"
-                placeholder="Enter your registered email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+          <form className="forgot-form" onSubmit={handleSubmit}>
+            <div className="forgot-field">
+              <label htmlFor="forgot-email">Registered Email Address *</label>
+              <div className="forgot-input">
+                <span>✉️</span>
+                <input
+                  id="forgot-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
             </div>
 
-            <label htmlFor="forgot-new-pass" style={{ marginTop: "12px" }}>
-              New Password
-            </label>
-            <div className="forgot-input">
-              <span>🔒</span>
-              <input
-                id="forgot-new-pass"
-                type="password"
-                placeholder="Enter new password (min 6 chars)"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                minLength={6}
-                required
-              />
+            <div className="forgot-field">
+              <label htmlFor="forgot-new-pass">New Password *</label>
+              <div className="forgot-input">
+                <span>🔒</span>
+                <input
+                  id="forgot-new-pass"
+                  type="password"
+                  placeholder="Enter new password (min 6 chars)"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={6}
+                  required
+                />
+              </div>
             </div>
 
-            <label htmlFor="forgot-confirm-pass" style={{ marginTop: "12px" }}>
-              Confirm New Password
-            </label>
-            <div className="forgot-input">
-              <span>🛡️</span>
-              <input
-                id="forgot-confirm-pass"
-                type="password"
-                placeholder="Re-enter new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                minLength={6}
-                required
-              />
+            <div className="forgot-field">
+              <label htmlFor="forgot-confirm-pass">Confirm New Password *</label>
+              <div className="forgot-input">
+                <span>🛡️</span>
+                <input
+                  id="forgot-confirm-pass"
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  minLength={6}
+                  required
+                />
+              </div>
             </div>
 
-            <button type="submit" disabled={loading}>
+            <button
+              type="submit"
+              className="forgot-submit"
+              disabled={loading}
+            >
               {loading ? (
                 <>
                   <span className="forgot-spinner" />
@@ -233,12 +245,12 @@ function ForgotPassword() {
           </form>
 
           <div className="forgot-back">
-            Remember your password?
+            <span>Remember your password?</span>
             <Link to="/login">Back to Login →</Link>
           </div>
 
           <div className="forgot-security">
-            🔒 Your account information is protected
+            Your account information is securely protected
           </div>
         </div>
       </div>

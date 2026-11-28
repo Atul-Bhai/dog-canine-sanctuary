@@ -24,8 +24,7 @@ import Signup from "./signup";
 import ForgotPassword from "./ForgotPassword";
 import AdminDashboard from "./AdminDashboard";
 
-// Protected Route for Admin ERP
-function AdminRoute({ children }) {
+function hasAdminAccess() {
   let user = null;
   try {
     user = JSON.parse(localStorage.getItem("user"));
@@ -34,10 +33,27 @@ function AdminRoute({ children }) {
   }
 
   const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
-  const isAdmin =
-    user?.role === "admin" || localStorage.getItem("userRole") === "admin";
+  const token =
+    localStorage.getItem("token") || localStorage.getItem("adminToken");
+  const roleFromUser = String(user?.role || "").toLowerCase();
+  const roleFromStorage = String(
+    localStorage.getItem("userRole") || ""
+  ).toLowerCase();
+  const flagFromStorage = localStorage.getItem("isAdmin") === "true";
 
-  if (!isLoggedIn || !isAdmin) {
+  return (
+    Boolean(token) &&
+    isLoggedIn &&
+    (roleFromUser === "admin" ||
+      roleFromStorage === "admin" ||
+      Boolean(user?.isAdmin) ||
+      flagFromStorage)
+  );
+}
+
+// Protected Route for Admin ERP
+function AdminRoute({ children }) {
+  if (!hasAdminAccess()) {
     return <Navigate to="/login" replace />;
   }
 
@@ -58,12 +74,20 @@ function AppLayout({ children }) {
   return (
     <div
       style={{
+        minHeight: "100vh",
         width: "100%",
-        backgroundColor: "#64748b",
+        maxWidth: "100%",
+        overflowX: "hidden",
+        backgroundColor: "#ffffff",
+        color: "#0f172a",
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       {!hideLayout && <Navbar />}
-      <div style={{ width: "100%" }}>{children}</div>
+      <main style={{ width: "100%", maxWidth: "100%", flex: 1 }}>
+        {children}
+      </main>
       {!hideLayout && <Footer />}
     </div>
   );

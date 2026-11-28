@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import "./login.css";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+
+const AUTHORIZED_ADMIN_EMAILS = [
+  "kanhaiya121@gmail.com",
+  "atul7179@gmail.com",
+  "sumit77@gmail.com",
+];
 
 function Login() {
   const navigate = useNavigate();
@@ -17,9 +24,17 @@ function Login() {
   useEffect(() => {
     document.title =
       loginMode === "admin"
-        ? "Admin Portal | Dog Canine Sanctuary"
-        : "Login | Dog Canine Sanctuary";
+        ? "Admin Portal | DogCanine Sanctuary"
+        : "Login | DogCanine Sanctuary";
   }, [loginMode]);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/", { replace: true });
+    }
+  };
 
   const handleModeSwitch = (mode) => {
     setLoginMode(mode);
@@ -34,6 +49,15 @@ function Login() {
 
     if (!cleanEmail || !password.trim()) {
       setError("Please enter your email and password.");
+      return;
+    }
+
+    const isAllowedAdminEmail = AUTHORIZED_ADMIN_EMAILS.includes(cleanEmail);
+
+    if (loginMode === "admin" && !isAllowedAdminEmail) {
+      setError(
+        "Access Denied: This email is not in the authorized Admin list."
+      );
       return;
     }
 
@@ -60,7 +84,6 @@ function Login() {
 
       if (!response.ok || !data.success) {
         setError(data.message || "Invalid email or password.");
-        setLoading(false);
         return;
       }
 
@@ -69,31 +92,39 @@ function Login() {
 
       if (!token || !user) {
         setError("Login successful but authentication data is missing.");
-        setLoading(false);
         return;
       }
 
-      const isAdmin = String(user.role).toLowerCase() === "admin";
+      const normalizedUserEmail = String(user.email || cleanEmail)
+        .trim()
+        .toLowerCase();
+      const roleFromApi = String(user.role || "").toLowerCase();
+      const isAdmin =
+        roleFromApi === "admin" ||
+        Boolean(user.isAdmin) ||
+        AUTHORIZED_ADMIN_EMAILS.includes(normalizedUserEmail);
 
       if (loginMode === "admin" && !isAdmin) {
         setError("Access Denied: Only authorized Admins can login here.");
-        setLoading(false);
         return;
       }
 
       localStorage.clear();
       localStorage.setItem("token", token);
+      if (isAdmin) {
+        localStorage.setItem("adminToken", token);
+      }
       localStorage.setItem("isLoggedIn", "true");
-      localStorage.setItem("userEmail", user.email);
+      localStorage.setItem("userEmail", normalizedUserEmail);
       localStorage.setItem("userRole", isAdmin ? "admin" : "user");
       localStorage.setItem("isAdmin", isAdmin ? "true" : "false");
       localStorage.setItem("rememberMe", rememberMe ? "true" : "false");
       localStorage.setItem(
         "user",
         JSON.stringify({
-          id: user.id,
-          name: user.name,
-          email: user.email,
+          id: user.id || user._id || "",
+          name: user.name || "",
+          email: normalizedUserEmail,
           role: isAdmin ? "admin" : "user",
           isAdmin,
         })
@@ -106,284 +137,122 @@ function Login() {
       }
     } catch (err) {
       console.error("Login request error:", err);
-      setError("Unable to connect to server. Please make sure backend is running.");
+      setError(
+        "Unable to connect to server. Please check your API URL and backend status."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-        background: "#f8fafc",
-        fontFamily: "system-ui, -apple-system, sans-serif",
-      }}
-    >
-      {/* Left Brand / Hero Section */}
-      <div
-        style={{
-          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #92400e 100%)",
-          color: "#ffffff",
-          padding: "40px 32px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-        }}
-      >
+    <div className="login-shell">
+      <section className="login-hero">
         <div>
-          <Link
-            to="/"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "12px",
-              textDecoration: "none",
-              color: "#ffffff",
-              marginBottom: "36px",
-            }}
-          >
+          <Link to="/" className="login-brand">
             <img
               src="/logo.jpeg"
-              alt="Dog Canine Sanctuary Logo"
-              style={{
-                width: "56px",
-                height: "56px",
-                borderRadius: "50%",
-                objectFit: "cover",
-                border: "2px solid #f59e0b",
-                background: "#ffffff",
-              }}
+              alt="DogCanine Sanctuary Logo"
+              className="login-brand-logo"
             />
-            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
-              <strong style={{ fontSize: "18px", fontWeight: 700 }}>
-                Dog Canine
-              </strong>
-              <span style={{ fontSize: "13px", color: "#fbbf24", fontWeight: 500 }}>
-                Sanctuary • Care & Rescue
-              </span>
+            <div className="login-brand-text">
+              <strong>DogCanine</strong>
+              <span>SANCTUARY • SURAT</span>
             </div>
           </Link>
 
-          <div
-            style={{
-              display: "inline-block",
-              padding: "6px 12px",
-              borderRadius: "999px",
-              background: "rgba(255, 255, 255, 0.12)",
-              fontSize: "13px",
-              marginBottom: "18px",
-            }}
-          >
+          <div className="login-hero-pill">
             {loginMode === "admin"
-              ? "🛡️ Restricted Admin Portal"
-              : "🐾 Welcome Back"}
+              ? "Restricted Admin Portal"
+              : "Welcome Back"}
           </div>
 
-          <h1
-            style={{
-              fontSize: "clamp(28px, 4vw, 42px)",
-              lineHeight: 1.2,
-              margin: "0 0 16px 0",
-              fontWeight: 800,
-            }}
-          >
+          <h1>
             {loginMode === "admin" ? (
               <>
-                Sanctuary Control{" "}
-                <span style={{ color: "#fbbf24" }}>Admin Access Only.</span>
+                Sanctuary Control <span>Admin Access Only.</span>
               </>
             ) : (
               <>
-                Give Every Dog{" "}
-                <span style={{ color: "#fbbf24" }}>A Second Chance.</span>
+                Give Every Dog <span>A Second Chance.</span>
               </>
             )}
           </h1>
 
-          <p
-            style={{
-              fontSize: "15px",
-              lineHeight: 1.65,
-              color: "#e2e8f0",
-              maxWidth: "460px",
-              margin: 0,
-            }}
-          >
+          <p>
             {loginMode === "admin"
-              ? "Authorized staff & administrators only. Manage veterinary doctors, diet charts, adoptions, rescue reports, and sanctuary operations."
-              : "Together, we can rescue, care for and find loving forever homes for dogs who need them most."}
+              ? "Authorized staff and administrators only. Manage veterinary care, diet charts, adoptions, rescue reports, and sanctuary records."
+              : "Together, we can rescue, care for, and find loving forever homes for dogs in Surat."}
           </p>
         </div>
 
-        <div
-          style={{
-            marginTop: "32px",
-            paddingTop: "16px",
-            borderTop: "1px solid rgba(255,255,255,0.15)",
-            fontSize: "13px",
-            color: "#cbd5e1",
-          }}
-        >
-          Dog Canine Sanctuary • ASK Team
+        <div className="login-hero-footer">
+          DogCanine Sanctuary • Surat, Gujarat
         </div>
-      </div>
+      </section>
 
-      {/* Right Login Form Section */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "32px 20px",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            maxWidth: "430px",
-            background: "#ffffff",
-            borderRadius: "16px",
-            padding: "28px",
-            boxShadow: "0 12px 32px rgba(15, 23, 42, 0.08)",
-            border: "1px solid #e2e8f0",
-          }}
-        >
+      <section className="login-form-pane">
+        <div className="login-card">
           <button
             type="button"
-            onClick={() => navigate(-1)}
-            style={{
-              background: "transparent",
-              border: "none",
-              color: "#64748b",
-              fontSize: "14px",
-              fontWeight: 600,
-              cursor: "pointer",
-              padding: "0 0 14px 0",
-            }}
+            onClick={handleBack}
+            className="login-back-btn"
           >
             ← Back
           </button>
 
-          {/* Role Switcher */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "8px",
-              background: "#f1f5f9",
-              padding: "5px",
-              borderRadius: "12px",
-              marginBottom: "20px",
-            }}
-          >
+          <div className="login-mode-switch">
             <button
               type="button"
               onClick={() => handleModeSwitch("user")}
-              style={{
-                padding: "10px",
-                borderRadius: "9px",
-                border: "none",
-                fontWeight: 600,
-                fontSize: "13px",
-                cursor: "pointer",
-                background: loginMode === "user" ? "#ffffff" : "transparent",
-                color: loginMode === "user" ? "#0f172a" : "#64748b",
-                boxShadow:
-                  loginMode === "user" ? "0 2px 6px rgba(0,0,0,0.08)" : "none",
-              }}
+              className={`login-mode-btn ${
+                loginMode === "user" ? "is-user-active" : ""
+              }`}
             >
-              👤 User Login
+              User Login
             </button>
 
             <button
               type="button"
               onClick={() => handleModeSwitch("admin")}
-              style={{
-                padding: "10px",
-                borderRadius: "9px",
-                border: "none",
-                fontWeight: 600,
-                fontSize: "13px",
-                cursor: "pointer",
-                background: loginMode === "admin" ? "#d97706" : "transparent",
-                color: loginMode === "admin" ? "#ffffff" : "#64748b",
-                boxShadow:
-                  loginMode === "admin"
-                    ? "0 4px 10px rgba(217, 119, 6, 0.25)"
-                    : "none",
-              }}
+              className={`login-mode-btn ${
+                loginMode === "admin" ? "is-admin-active" : ""
+              }`}
             >
-              🛡️ Admin Only
+              Admin Only
             </button>
           </div>
 
-          {/* Card Header */}
-          <div style={{ marginBottom: "20px" }}>
-            <div
-              style={{
-                fontSize: "11px",
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                color: "#d97706",
-                marginBottom: "6px",
-              }}
-            >
+          <div className="login-card-head">
+            <div className="login-card-eyebrow">
               {loginMode === "admin" ? "ADMINISTRATION" : "WELCOME BACK"}
             </div>
-            <h2
-              style={{
-                margin: "0 0 6px 0",
-                fontSize: "24px",
-                color: "#0f172a",
-              }}
-            >
+            <h2>
               {loginMode === "admin"
                 ? "Admin Portal Login"
                 : "Login to your account"}
             </h2>
-            <p style={{ margin: 0, fontSize: "14px", color: "#64748b" }}>
+            <p>
               {loginMode === "admin"
-                ? "Only authorized admin emails can sign in here."
-                : "Continue your journey with Dog Canine Sanctuary."}
+                ? "Authorized admin accounts can sign in here."
+                : "Continue your journey with DogCanine Sanctuary."}
             </p>
           </div>
 
-          {/* Error Box */}
           {error && (
-            <div
-              style={{
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
-                color: "#b91c1c",
-                padding: "12px",
-                borderRadius: "10px",
-                marginBottom: "16px",
-                fontSize: "13px",
-              }}
-            >
+            <div className="login-error-box">
               <strong>Login failed: </strong>
               <span>{error}</span>
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleLogin}>
-            <div style={{ marginBottom: "14px" }}>
-              <label
-                style={{
-                  display: "block",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  color: "#334155",
-                  marginBottom: "6px",
-                }}
-              >
+          <form onSubmit={handleLogin} className="login-form">
+            <div className="login-field">
+              <label htmlFor="login-email">
                 {loginMode === "admin" ? "Admin Email Address" : "Email Address"}
               </label>
               <input
+                id="login-email"
                 type="email"
                 placeholder={
                   loginMode === "admin"
@@ -394,98 +263,41 @@ function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
                 disabled={loading}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  padding: "11px 14px",
-                  borderRadius: "10px",
-                  border: "1px solid #cbd5e1",
-                  fontSize: "14px",
-                  outline: "none",
-                }}
+                className="login-input"
               />
             </div>
 
-            <div style={{ marginBottom: "14px" }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "6px",
-                }}
-              >
-                <label
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    color: "#334155",
-                  }}
-                >
-                  Password
-                </label>
-                <Link
-                  to="/forgot-password"
-                  style={{
-                    fontSize: "12px",
-                    color: "#d97706",
-                    textDecoration: "none",
-                    fontWeight: 600,
-                  }}
-                >
+            <div className="login-field">
+              <div className="login-pass-label-row">
+                <label htmlFor="login-password">Password</label>
+                <Link to="/forgot-password" className="login-forgot-link">
                   Forgot Password?
                 </Link>
               </div>
 
-              <div style={{ position: "relative" }}>
+              <div className="login-pass-wrap">
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   disabled={loading}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    padding: "11px 42px 11px 14px",
-                    borderRadius: "10px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "14px",
-                    outline: "none",
-                  }}
+                  className="login-input login-pass-input"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  style={{
-                    position: "absolute",
-                    right: "10px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: "16px",
-                  }}
+                  className="login-eye-btn"
                 >
                   {showPassword ? "🙈" : "👁️"}
                 </button>
               </div>
             </div>
 
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "13px",
-                color: "#475569",
-                marginBottom: "18px",
-                cursor: "pointer",
-              }}
-            >
+            <label className="login-remember-row">
               <input
                 type="checkbox"
                 checked={rememberMe}
@@ -497,18 +309,7 @@ function Login() {
             <button
               type="submit"
               disabled={loading}
-              style={{
-                width: "100%",
-                padding: "12px 16px",
-                borderRadius: "10px",
-                border: "none",
-                background: "#0f172a",
-                color: "#ffffff",
-                fontSize: "14px",
-                fontWeight: 700,
-                cursor: loading ? "not-allowed" : "pointer",
-                opacity: loading ? 0.7 : 1,
-              }}
+              className="login-submit-btn"
             >
               {loading
                 ? "Verifying..."
@@ -519,43 +320,17 @@ function Login() {
           </form>
 
           {loginMode === "user" && (
-            <div
-              style={{
-                marginTop: "18px",
-                textAlign: "center",
-                fontSize: "13px",
-                color: "#64748b",
-              }}
-            >
-              <span>Don't have an account? </span>
-              <Link
-                to="/signup"
-                style={{
-                  color: "#d97706",
-                  fontWeight: 700,
-                  textDecoration: "none",
-                }}
-              >
-                Create Account
-              </Link>
+            <div className="login-signup-row">
+              <span>Don&apos;t have an account? </span>
+              <Link to="/signup">Create Account</Link>
             </div>
           )}
 
-          <div style={{ marginTop: "14px", textAlign: "center" }}>
-            <Link
-              to="/"
-              style={{
-                fontSize: "13px",
-                color: "#475569",
-                textDecoration: "none",
-                fontWeight: 600,
-              }}
-            >
-              ← Back to Home
-            </Link>
+          <div className="login-home-row">
+            <Link to="/">← Back to Home</Link>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

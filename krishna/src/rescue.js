@@ -1,7 +1,38 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./rescue.css";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+
+const QUICK_CONDITIONS = [
+  "Road Accident / Injury",
+  "Bleeding / Open Wound",
+  "Sick / Weak / Fever",
+  "Trapped Puppy / Distressed",
+];
+
+const FIRST_AID_STEPS = [
+  {
+    num: "01",
+    title: "Move Away From Traffic",
+    desc: "If it is safe to do so, guide or move the injured dog to a quiet, shaded spot away from vehicles.",
+  },
+  {
+    num: "02",
+    title: "Offer Fresh Water",
+    desc: "Keep clean, cool water in a shallow bowl nearby without forcing the dog to drink.",
+  },
+  {
+    num: "03",
+    title: "Avoid Human Medicines",
+    desc: "Never give Paracetamol, Ibuprofen, or human painkillers — they are harmful to dogs.",
+  },
+  {
+    num: "04",
+    title: "Stay Reachable on Phone",
+    desc: "Keep your phone active and share clear landmarks so the rescue ambulance can reach quickly.",
+  },
+];
 
 function Rescue() {
   const navigate = useNavigate();
@@ -14,6 +45,16 @@ function Rescue() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  const handleQuickTag = (tag) => {
+    setForm((prev) => {
+      if (!prev.condition.trim()) {
+        return { ...prev, condition: tag };
+      }
+      if (prev.condition.includes(tag)) return prev;
+      return { ...prev, condition: `${tag} — ${prev.condition}` };
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,113 +74,165 @@ function Rescue() {
         setErrorMsg(data.message || "Unable to submit rescue alert.");
       }
     } catch {
-      setErrorMsg("Backend connection error. Call +91 81401 89202 immediately.");
+      setErrorMsg(
+        "Backend connection error. Call +91 81401 89202 immediately."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const inputStyle = {
-    width: "100%",
-    padding: "11px 13px",
-    borderRadius: "4px",
-    border: "1px solid #d1d5db",
-    fontSize: "14px",
-    boxSizing: "border-box",
-    background: "#ffffff",
-  };
-
   return (
-    <main style={{ background: "#f1f3f6", paddingTop: "108px", paddingBottom: "28px", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <div style={{ width: "100%", maxWidth: "1520px", margin: "0 auto", padding: "0 20px" }}>
-        {/* ONLY CLEAN BACK BUTTON */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+    <main className="rescue-page">
+      <div className="rescue-container">
+        {/* TOP BAR */}
+        <div className="rescue-top-bar">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #cbd5e1",
-              color: "#111827",
-              padding: "6px 14px",
-              borderRadius: "4px",
-              fontSize: "13px",
-              fontWeight: "700",
-              cursor: "pointer",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-            }}
+            className="rescue-back-btn"
           >
             ← Back
           </button>
 
-          <span style={{ fontSize: "12.5px", fontWeight: "800", color: "#dc2626" }}>
-            🚑 ACTIVE AMBULANCE UNIT: SURAT & GUJARAT
+          <span className="rescue-live-pill">
+            <span className="rescue-live-dot" aria-hidden="true"></span>
+            24/7 Active Rescue Unit • Surat &amp; Gujarat
           </span>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: "20px", alignItems: "start", marginBottom: "24px" }}>
-          <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-            <div style={{ background: "#dc2626", color: "#ffffff", padding: "14px 20px", fontWeight: "800", fontSize: "15px" }}>
-              🚑 DISPATCH EMERGENCY DOG AMBULANCE (SURAT & GUJARAT)
+        {/* PAGE HEADER */}
+        <section className="rescue-hero">
+          <div className="rescue-hero-grid">
+            <div>
+              <span className="rescue-hero-badge">
+                EMERGENCY RESPONSE • DOGCANINE SANCTUARY
+              </span>
+              <h1>
+                Emergency <span>Dog Rescue</span>
+              </h1>
+              <p>
+                Report an injured, sick, or distressed street dog in Surat with
+                exact landmark details so our ambulance and care team can respond
+                fast.
+              </p>
             </div>
 
-            <div style={{ padding: "24px" }}>
+            <div className="rescue-hero-stats">
+              <div className="rescue-hero-stat">
+                <strong>24/7</strong>
+                <span>Ambulance Desk</span>
+              </div>
+              <div className="rescue-hero-stat">
+                <strong>Surat</strong>
+                <span>Local Field Coverage</span>
+              </div>
+              <div className="rescue-hero-stat">
+                <strong>Vet Care</strong>
+                <span>Trauma &amp; Recovery</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2-COLUMN FULL-WIDTH GRID */}
+        <div className="rescue-grid">
+          {/* LEFT: RESCUE ALERT FORM */}
+          <div className="rescue-form-card">
+            <div className="rescue-form-banner">
+              <span>Dispatch Emergency Dog Ambulance</span>
+              <span className="rescue-banner-chip">URGENT ALERT</span>
+            </div>
+
+            <div className="rescue-form-body">
               {success && (
-                <div style={{ background: "#ecfdf5", border: "1px solid #10b981", color: "#065f46", padding: "14px", borderRadius: "4px", marginBottom: "16px", fontSize: "13.5px" }}>
-                  ✅ Rescue Alert Sent! Our ambulance driver and Admin ERP have received your location.
+                <div className="rescue-alert-success">
+                  <strong>Rescue Alert Sent!</strong> Our rescue team and Admin
+                  Dashboard have received your report.
                 </div>
               )}
 
               {errorMsg && (
-                <div style={{ background: "#fee2e2", color: "#b91c1c", padding: "10px 12px", borderRadius: "4px", marginBottom: "14px", fontSize: "13px" }}>
-                  ⚠️ {errorMsg}
-                </div>
+                <div className="rescue-alert-error">{errorMsg}</div>
               )}
 
-              <form onSubmit={handleSubmit} style={{ display: "grid", gap: "14px" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>YOUR NAME *</label>
+              <form onSubmit={handleSubmit} className="rescue-form">
+                <div className="rescue-form-row">
+                  <div className="rescue-field">
+                    <label htmlFor="rescue-name">YOUR NAME *</label>
                     <input
-                      style={inputStyle}
+                      id="rescue-name"
+                      className="rescue-input"
                       placeholder="Enter your name"
                       value={form.reporterName}
-                      onChange={(e) => setForm({ ...form, reporterName: e.target.value })}
+                      onChange={(e) =>
+                        setForm({ ...form, reporterName: e.target.value })
+                      }
                       required
                     />
                   </div>
-                  <div>
-                    <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>CONTACT NUMBER *</label>
+
+                  <div className="rescue-field">
+                    <label htmlFor="rescue-phone">CONTACT NUMBER *</label>
                     <input
+                      id="rescue-phone"
                       type="tel"
-                      style={inputStyle}
+                      className="rescue-input"
                       placeholder="+91 98765 43210"
                       value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      onChange={(e) =>
+                        setForm({ ...form, phone: e.target.value })
+                      }
                       required
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>EXACT LANDMARK / STREET LOCATION *</label>
+                <div className="rescue-field">
+                  <label htmlFor="rescue-location">
+                    EXACT LANDMARK / STREET LOCATION *
+                  </label>
                   <input
-                    style={inputStyle}
-                    placeholder="e.g. Near Dindoli Bridge, Surat"
+                    id="rescue-location"
+                    className="rescue-input"
+                    placeholder="e.g. Near Dindoli Bridge or Vesu Main Road, Surat"
                     value={form.location}
-                    onChange={(e) => setForm({ ...form, location: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, location: e.target.value })
+                    }
                     required
                   />
                 </div>
 
-                <div>
-                  <label style={{ display: "block", fontSize: "12px", fontWeight: "700", color: "#4b5563", marginBottom: "5px" }}>INJURY / CONDITION DETAILS *</label>
+                <div className="rescue-field">
+                  <label>QUICK SITUATION TAGS (OPTIONAL)</label>
+                  <div className="rescue-quick-tags">
+                    {QUICK_CONDITIONS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleQuickTag(tag)}
+                        className="rescue-tag-btn"
+                      >
+                        + {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rescue-field">
+                  <label htmlFor="rescue-condition">
+                    INJURY / CONDITION DETAILS *
+                  </label>
                   <textarea
+                    id="rescue-condition"
                     rows="3"
-                    style={inputStyle}
+                    className="rescue-input rescue-textarea"
                     placeholder="Describe injury, bleeding, accident, or trapped puppy..."
                     value={form.condition}
-                    onChange={(e) => setForm({ ...form, condition: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, condition: e.target.value })
+                    }
                     required
                   />
                 </div>
@@ -147,45 +240,50 @@ function Rescue() {
                 <button
                   type="submit"
                   disabled={loading}
-                  style={{
-                    padding: "14px",
-                    borderRadius: "3px",
-                    border: "none",
-                    background: "#dc2626",
-                    color: "#ffffff",
-                    fontWeight: "800",
-                    fontSize: "15px",
-                    cursor: "pointer",
-                  }}
+                  className="rescue-submit-btn"
                 >
-                  {loading ? "DISPATCHING..." : "SEND EMERGENCY RESCUE ALERT"}
+                  {loading
+                    ? "Dispatching..."
+                    : "Send Emergency Rescue Alert →"}
                 </button>
               </form>
             </div>
           </div>
 
-          <div style={{ background: "#ffffff", borderRadius: "4px", boxShadow: "0 1px 4px rgba(0,0,0,0.08)", padding: "24px" }}>
-            <div style={{ background: "#131921", color: "#ffffff", padding: "18px", borderRadius: "4px", marginBottom: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+          {/* RIGHT: HELPLINE & FIRST AID */}
+          <div className="rescue-side-card">
+            <div className="rescue-helpline-box">
               <div>
-                <div style={{ fontSize: "11px", color: "#febd69", fontWeight: "800" }}>24/7 EMERGENCY HELPLINE</div>
-                <div style={{ fontSize: "26px", fontWeight: "800", margin: "4px 0" }}>+91 81401 89202</div>
-                <div style={{ fontSize: "13px", color: "#cbd5e1" }}>Surat, Gujarat • Rapid Trauma Response</div>
+                <div className="rescue-helpline-label">
+                  24/7 EMERGENCY HELPLINE
+                </div>
+                <div className="rescue-helpline-number">+91 81401 89202</div>
+                <div className="rescue-helpline-sub">
+                  Surat, Gujarat • Rapid Trauma &amp; Ambulance Response
+                </div>
               </div>
-              <a
-                href="tel:+918140189202"
-                style={{ background: "#febd69", color: "#111827", padding: "10px 16px", borderRadius: "4px", fontWeight: "800", fontSize: "13px", textDecoration: "none" }}
-              >
+
+              <a href="tel:+918140189202" className="rescue-call-btn">
                 📞 Call Now
               </a>
             </div>
 
-            <h3 style={{ margin: "0 0 10px", fontSize: "16px", fontWeight: "800" }}>First-Aid Guidelines Before Ambulance Arrives:</h3>
-            <ul style={{ paddingLeft: "18px", color: "#475569", fontSize: "14px", lineHeight: "1.8", margin: 0 }}>
-              <li>Move the injured dog away from traffic if safe.</li>
-              <li>Provide clean water in a shallow bowl.</li>
-              <li>Do not give human medicines (Paracetamol/Ibuprofen are toxic).</li>
-              <li>Keep your mobile phone reachable for driver coordination.</li>
-            </ul>
+            <div className="rescue-aid-header">
+              <span className="rescue-amber-tag">SAFETY CHECKLIST</span>
+              <h2>First-Aid Guidelines Before Ambulance Arrives</h2>
+            </div>
+
+            <div className="rescue-aid-grid">
+              {FIRST_AID_STEPS.map((step) => (
+                <div key={step.num} className="rescue-aid-item">
+                  <span className="rescue-aid-num">{step.num}</span>
+                  <div>
+                    <strong>{step.title}</strong>
+                    <p>{step.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

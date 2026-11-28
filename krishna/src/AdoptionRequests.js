@@ -16,18 +16,12 @@ function AdoptionRequests() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  // =====================================================
-  // GET AUTH TOKEN
-  // =====================================================
   const getAuthToken = useCallback(() => {
     const token = localStorage.getItem("token");
     const adminToken = localStorage.getItem("adminToken");
     return token || adminToken || null;
   }, []);
 
-  // =====================================================
-  // AUTHENTICATED REQUEST HELPER
-  // =====================================================
   const authenticatedFetch = useCallback(
     async (url, options = {}) => {
       const token = getAuthToken();
@@ -61,9 +55,6 @@ function AdoptionRequests() {
     [getAuthToken, navigate]
   );
 
-  // =====================================================
-  // LOAD APPLICATIONS
-  // =====================================================
   const loadApplications = useCallback(async () => {
     try {
       setLoading(true);
@@ -97,9 +88,6 @@ function AdoptionRequests() {
     }
   }, [authenticatedFetch]);
 
-  // =====================================================
-  // UPDATE STATUS
-  // =====================================================
   const updateStatus = async (id, status) => {
     try {
       setUpdatingId(id);
@@ -145,9 +133,6 @@ function AdoptionRequests() {
     }
   };
 
-  // =====================================================
-  // DELETE APPLICATION
-  // =====================================================
   const deleteApplication = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to permanently delete this adoption application?"
@@ -189,20 +174,24 @@ function AdoptionRequests() {
     loadApplications();
   }, [loadApplications]);
 
-  // =====================================================
-  // STATISTICS
-  // =====================================================
+  const normalizeStatus = (status) => {
+    const raw = String(status || "Pending").trim().toLowerCase();
+    if (raw === "approved") return "Approved";
+    if (raw === "rejected") return "Rejected";
+    return "Pending";
+  };
+
   const statistics = useMemo(() => {
     const pending = applications.filter(
-      (item) => (item.status || "Pending") === "Pending"
+      (item) => normalizeStatus(item.status) === "Pending"
     ).length;
 
     const approved = applications.filter(
-      (item) => item.status === "Approved"
+      (item) => normalizeStatus(item.status) === "Approved"
     ).length;
 
     const rejected = applications.filter(
-      (item) => item.status === "Rejected"
+      (item) => normalizeStatus(item.status) === "Rejected"
     ).length;
 
     return {
@@ -213,46 +202,35 @@ function AdoptionRequests() {
     };
   }, [applications]);
 
-  // =====================================================
-  // FILTER APPLICATIONS
-  // =====================================================
   const filteredApplications = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
 
     return applications.filter((item) => {
-      const currentStatus = item.status || "Pending";
+      const currentStatus = normalizeStatus(item.status);
 
       const matchesStatus =
         statusFilter === "All" || currentStatus === statusFilter;
 
       const matchesSearch =
         !searchValue ||
-        String(item.name || "")
-          .toLowerCase()
-          .includes(searchValue) ||
-        String(item.email || "")
-          .toLowerCase()
-          .includes(searchValue) ||
-        String(item.phone || "")
-          .toLowerCase()
-          .includes(searchValue) ||
-        String(item.dog || "")
-          .toLowerCase()
-          .includes(searchValue);
+        String(item.name || "").toLowerCase().includes(searchValue) ||
+        String(item.email || "").toLowerCase().includes(searchValue) ||
+        String(item.phone || "").toLowerCase().includes(searchValue) ||
+        String(item.dog || "").toLowerCase().includes(searchValue);
 
       return matchesStatus && matchesSearch;
     });
   }, [applications, search, statusFilter]);
 
   const getStatusClass = (status) => {
-    const currentStatus = status || "Pending";
+    const currentStatus = normalizeStatus(status);
     if (currentStatus === "Approved") return "application-status approved";
     if (currentStatus === "Rejected") return "application-status rejected";
     return "application-status pending";
   };
 
   const getStatusIcon = (status) => {
-    const currentStatus = status || "Pending";
+    const currentStatus = normalizeStatus(status);
     if (currentStatus === "Approved") return "✓";
     if (currentStatus === "Rejected") return "×";
     return "•";
@@ -262,7 +240,13 @@ function AdoptionRequests() {
     if (!date) return "Date unavailable";
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
-    return parsedDate.toLocaleString();
+    return parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   return (
@@ -272,11 +256,13 @@ function AdoptionRequests() {
         <section className="adoption-page-header">
           <div className="adoption-header-content">
             <div>
-              <div className="adoption-eyebrow">ADMINISTRATION</div>
+              <div className="adoption-eyebrow">
+                ADMIN DESK • DOGCANINE SANCTUARY
+              </div>
               <h1>Adoption Applications</h1>
               <p>
-                Review, manage and track every adoption application submitted
-                to the sanctuary.
+                Review, approve, or manage adoption requests submitted for the
+                Surat sanctuary.
               </p>
             </div>
 
@@ -303,7 +289,7 @@ function AdoptionRequests() {
           <div className="adoption-error">
             <div className="adoption-error-icon">!</div>
             <div>
-              <strong>Something went wrong</strong>
+              <strong>Unable to load adoption requests</strong>
               <p>{error}</p>
             </div>
             <button type="button" onClick={loadApplications}>
@@ -323,7 +309,7 @@ function AdoptionRequests() {
           </div>
 
           <div className="adoption-stat-card pending">
-            <div className="adoption-stat-icon">◷</div>
+            <div className="adoption-stat-icon">⏳</div>
             <div>
               <span>Pending Review</span>
               <strong>{statistics.pending}</strong>
@@ -350,10 +336,10 @@ function AdoptionRequests() {
         {/* FILTER BAR */}
         <section className="adoption-filter-panel">
           <div className="adoption-search-box">
-            <span>⌕</span>
+            <span>🔍</span>
             <input
               type="text"
-              placeholder="Search applicant, email, phone or dog..."
+              placeholder="Search applicant, email, phone, or dog..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -393,13 +379,13 @@ function AdoptionRequests() {
           </div>
         </div>
 
-        {/* LOADING */}
+        {/* LOADING / EMPTY / LIST */}
         {loading ? (
           <section className="adoption-state-card">
             <div className="adoption-loader"></div>
             <h3>Loading applications...</h3>
             <p>
-              Please wait while we fetch the latest adoption requests.
+              Fetching the latest adoption requests from the sanctuary server.
             </p>
           </section>
         ) : filteredApplications.length === 0 ? (
@@ -432,7 +418,7 @@ function AdoptionRequests() {
         ) : (
           <section className="adoption-application-list">
             {filteredApplications.map((item) => {
-              const currentStatus = item.status || "Pending";
+              const currentStatus = normalizeStatus(item.status);
               const isUpdating = updatingId === item._id;
 
               return (
@@ -461,7 +447,7 @@ function AdoptionRequests() {
 
                   <div className="application-info-grid">
                     <div className="application-info-item">
-                      <span className="info-icon">✉</span>
+                      <span className="info-icon">✉️</span>
                       <div>
                         <small>Email</small>
                         <strong>{item.email || "Not provided"}</strong>
@@ -469,7 +455,7 @@ function AdoptionRequests() {
                     </div>
 
                     <div className="application-info-item">
-                      <span className="info-icon">☎</span>
+                      <span className="info-icon">📞</span>
                       <div>
                         <small>Phone</small>
                         <strong>{item.phone || "Not provided"}</strong>
@@ -485,7 +471,7 @@ function AdoptionRequests() {
                     </div>
 
                     <div className="application-info-item">
-                      <span className="info-icon">🗓</span>
+                      <span className="info-icon">🕒</span>
                       <div>
                         <small>Submitted</small>
                         <strong>

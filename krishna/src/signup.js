@@ -2,7 +2,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "./signup.css";
 
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+const API_URL =
+  process.env.REACT_APP_API_URL || "http://localhost:5000";
 
 function Signup() {
   const navigate = useNavigate();
@@ -18,9 +19,9 @@ function Signup() {
     const form = new FormData(e.target);
 
     const payload = {
-      name: form.get("name"),
-      email: form.get("email"),
-      password: form.get("password"),
+      name: String(form.get("name") || "").trim(),
+      email: String(form.get("email") || "").trim().toLowerCase(),
+      password: String(form.get("password") || ""),
     };
 
     try {
@@ -41,19 +42,22 @@ function Signup() {
 
       const { token, user } = result;
       if (token && user) {
-        const isAdmin = String(user.role).toLowerCase() === "admin";
+        const isAdmin = String(user.role || "").toLowerCase() === "admin";
         localStorage.clear();
         localStorage.setItem("token", token);
+        if (isAdmin) {
+          localStorage.setItem("adminToken", token);
+        }
         localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("userEmail", user.email);
+        localStorage.setItem("userEmail", String(user.email || payload.email).toLowerCase());
         localStorage.setItem("userRole", isAdmin ? "admin" : "user");
         localStorage.setItem("isAdmin", isAdmin ? "true" : "false");
         localStorage.setItem(
           "user",
           JSON.stringify({
-            id: user.id,
-            name: user.name,
-            email: user.email,
+            id: user.id || user._id || "",
+            name: user.name || payload.name,
+            email: String(user.email || payload.email).toLowerCase(),
             role: isAdmin ? "admin" : "user",
             isAdmin,
           })
@@ -65,7 +69,9 @@ function Signup() {
       }
     } catch (err) {
       console.error("Signup error:", err);
-      setError("Unable to connect to server. Please make sure backend is running.");
+      setError(
+        "Unable to connect to server. Please make sure backend is running."
+      );
     } finally {
       setLoading(false);
     }
@@ -73,17 +79,15 @@ function Signup() {
 
   return (
     <section className="signup-page">
-      <div className="signup-orb signup-orb-one"></div>
-      <div className="signup-orb signup-orb-two"></div>
-
       <div className="signup-wrapper">
+        {/* LEFT BRAND PANEL */}
         <div className="signup-brand-panel">
           <Link to="/" className="signup-brand-logo">
             <img src="/logo.jpeg" alt="Dog Canine Sanctuary" />
           </Link>
 
-          <div className="signup-brand-name">DOG CANINE</div>
-          <div className="signup-brand-subtitle">SANCTUARY</div>
+          <div className="signup-brand-name">DogCanine</div>
+          <div className="signup-brand-subtitle">SANCTUARY • SURAT</div>
           <div className="signup-divider"></div>
 
           <h1>
@@ -93,8 +97,8 @@ function Signup() {
           </h1>
 
           <p>
-            Become part of a caring community helping rescued dogs find safety,
-            love and forever families.
+            Join our sanctuary community to adopt, volunteer, or coordinate
+            rescue support across Surat.
           </p>
 
           <div className="signup-stats">
@@ -105,67 +109,40 @@ function Signup() {
 
             <div>
               <strong>120+</strong>
-              <span>Happy Adoptions</span>
+              <span>Adoptions</span>
             </div>
 
             <div>
               <strong>24/7</strong>
-              <span>Care & Support</span>
+              <span>Rescue Desk</span>
             </div>
           </div>
         </div>
 
+        {/* RIGHT FORM PANEL */}
         <div className="signup-form-panel">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "10px",
-            }}
-          >
+          <div className="signup-nav-row">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                background: "transparent",
-                border: "none",
-                color: "#6b7280",
-                fontSize: "14px",
-                fontWeight: "600",
-                cursor: "pointer",
-                padding: 0,
-              }}
+              className="signup-back-btn"
             >
               ← Back
             </button>
 
-            <Link
-              to="/"
-              style={{
-                fontSize: "13px",
-                color: "#d97706",
-                fontWeight: "600",
-                textDecoration: "none",
-              }}
-            >
+            <Link to="/" className="signup-home-link">
               Home
             </Link>
           </div>
 
-          <div className="signup-top-icon">🐾</div>
           <div className="signup-eyebrow">JOIN OUR COMMUNITY</div>
 
           <h2>
-            Create Your
-            <span> Account</span>
+            Create Your <span>Account</span>
           </h2>
 
           <p className="signup-description">
-            Start your journey with Dog Canine Sanctuary.
+            Start your journey with DogCanine Sanctuary.
           </p>
 
           {error && (
@@ -180,7 +157,7 @@ function Signup() {
 
           <form className="signup-form" onSubmit={signup}>
             <div className="signup-field">
-              <label htmlFor="signup-name">Full Name</label>
+              <label htmlFor="signup-name">Full Name *</label>
               <div className="signup-input">
                 <span>👤</span>
                 <input
@@ -195,14 +172,14 @@ function Signup() {
             </div>
 
             <div className="signup-field">
-              <label htmlFor="signup-email">Email Address</label>
+              <label htmlFor="signup-email">Email Address *</label>
               <div className="signup-input">
                 <span>✉️</span>
                 <input
                   id="signup-email"
                   name="email"
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder="you@example.com"
                   autoComplete="email"
                   required
                 />
@@ -210,7 +187,7 @@ function Signup() {
             </div>
 
             <div className="signup-field">
-              <label htmlFor="signup-password">Password</label>
+              <label htmlFor="signup-password">Password *</label>
               <div className="signup-input">
                 <span>🔒</span>
                 <input
@@ -227,7 +204,7 @@ function Signup() {
 
             <label className="signup-terms">
               <input type="checkbox" required />
-              <span>I agree to join the Dog Canine Sanctuary community.</span>
+              <span>I agree to join the DogCanine Sanctuary community.</span>
             </label>
 
             <button
@@ -255,7 +232,7 @@ function Signup() {
           </div>
 
           <div className="signup-security">
-            🔐 Your information is securely protected
+            Your information is securely protected
           </div>
         </div>
       </div>

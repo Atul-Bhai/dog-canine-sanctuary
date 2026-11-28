@@ -11,6 +11,13 @@ const BASE_URL =
   process.env.REACT_APP_API_URL || "http://localhost:5000";
 const API = `${BASE_URL}/api`;
 
+const normalizeStatus = (status) => {
+  const raw = String(status || "Pending").trim().toLowerCase();
+  if (raw === "approved") return "Approved";
+  if (raw === "rejected") return "Rejected";
+  return "Pending";
+};
+
 function VolunteerRequests() {
   const navigate = useNavigate();
 
@@ -22,9 +29,6 @@ function VolunteerRequests() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  // =====================================================
-  // GET AUTH TOKEN
-  // =====================================================
   const getAuthToken = useCallback(() => {
     return (
       localStorage.getItem("token") ||
@@ -33,9 +37,6 @@ function VolunteerRequests() {
     );
   }, []);
 
-  // =====================================================
-  // AUTHENTICATED FETCH
-  // =====================================================
   const authenticatedFetch = useCallback(
     async (url, options = {}) => {
       const token = getAuthToken();
@@ -70,9 +71,6 @@ function VolunteerRequests() {
     [getAuthToken, navigate]
   );
 
-  // =====================================================
-  // LOAD VOLUNTEER APPLICATIONS
-  // =====================================================
   const loadApplications = useCallback(
     async (showRefresh = false) => {
       try {
@@ -115,9 +113,6 @@ function VolunteerRequests() {
     [authenticatedFetch]
   );
 
-  // =====================================================
-  // UPDATE STATUS (PENDING / APPROVED / REJECTED)
-  // =====================================================
   const updateStatus = async (id, status) => {
     try {
       setUpdatingId(id);
@@ -149,7 +144,11 @@ function VolunteerRequests() {
           item._id === id
             ? {
                 ...item,
-                status: data.volunteer?.status || status,
+                status:
+                  data.volunteer?.status ||
+                  data.application?.status ||
+                  data.status ||
+                  status,
               }
             : item
         )
@@ -162,9 +161,6 @@ function VolunteerRequests() {
     }
   };
 
-  // =====================================================
-  // DELETE
-  // =====================================================
   const deleteApplication = async (id) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to permanently delete this volunteer request?"
@@ -208,14 +204,25 @@ function VolunteerRequests() {
     loadApplications();
   }, [loadApplications]);
 
-  // =====================================================
-  // SEARCH & FILTER
-  // =====================================================
+  const approvedCount = useMemo(
+    () =>
+      applications.filter((a) => normalizeStatus(a.status) === "Approved")
+        .length,
+    [applications]
+  );
+
+  const pendingCount = useMemo(
+    () =>
+      applications.filter((a) => normalizeStatus(a.status) === "Pending")
+        .length,
+    [applications]
+  );
+
   const filteredApplications = useMemo(() => {
     const value = search.trim().toLowerCase();
 
     return applications.filter((item) => {
-      const currentStatus = item.status || "Pending";
+      const currentStatus = normalizeStatus(item.status);
       const matchesStatus =
         statusFilter === "All" || currentStatus === statusFilter;
 
@@ -233,27 +240,30 @@ function VolunteerRequests() {
     if (!date) return "Date unavailable";
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
-    return parsedDate.toLocaleString();
+    return parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
   return (
     <div className="volunteer-admin-page">
       <section className="volunteer-admin-hero">
-        <div className="volunteer-hero-glow volunteer-glow-one"></div>
-        <div className="volunteer-hero-glow volunteer-glow-two"></div>
-
         <div className="volunteer-hero-inner">
           <div>
             <div className="volunteer-eyebrow">
               <span></span>
-              ADMINISTRATION
+              ADMIN DESK • DOGCANINE SANCTUARY
             </div>
 
             <h1>Volunteer Requests</h1>
 
             <p>
-              Review, approve and manage everyone who has registered to support
-              your sanctuary.
+              Review, approve, and manage volunteer registrations for the Surat
+              sanctuary.
             </p>
           </div>
 
@@ -295,9 +305,7 @@ function VolunteerRequests() {
             <div>
               <div className="volunteer-stat-label">APPROVED</div>
               <div className="volunteer-stat-number">
-                {loading
-                  ? "—"
-                  : applications.filter((a) => a.status === "Approved").length}
+                {loading ? "—" : approvedCount}
               </div>
               <div className="volunteer-stat-description">
                 Active sanctuary volunteers
@@ -310,11 +318,7 @@ function VolunteerRequests() {
             <div>
               <div className="volunteer-stat-label">PENDING</div>
               <div className="volunteer-stat-number">
-                {loading
-                  ? "—"
-                  : applications.filter(
-                      (a) => (a.status || "Pending") === "Pending"
-                    ).length}
+                {loading ? "—" : pendingCount}
               </div>
               <div className="volunteer-stat-description">
                 Awaiting admin review
@@ -325,10 +329,10 @@ function VolunteerRequests() {
 
         <section className="volunteer-toolbar">
           <div className="volunteer-search">
-            <span>⌕</span>
+            <span>🔍</span>
             <input
               type="text"
-              placeholder="Search name, email, phone or activity..."
+              placeholder="Search name, email, phone, or activity..."
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -344,26 +348,22 @@ function VolunteerRequests() {
             )}
           </div>
 
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {["All", "Pending", "Approved", "Rejected"].map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => setStatusFilter(status)}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: "999px",
-                  border: "1px solid #d1d5db",
-                  background: statusFilter === status ? "#d97706" : "#ffffff",
-                  color: statusFilter === status ? "#ffffff" : "#374151",
-                  fontWeight: "600",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
-                {status}
-              </button>
-            ))}
+          <div className="volunteer-filter-pills">
+            {["All", "Pending", "Approved", "Rejected"].map((status) => {
+              const isActive = statusFilter === status;
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setStatusFilter(status)}
+                  className={`volunteer-filter-pill ${
+                    isActive ? "is-active" : ""
+                  }`}
+                >
+                  {status}
+                </button>
+              );
+            })}
           </div>
         </section>
 
@@ -383,13 +383,13 @@ function VolunteerRequests() {
           <div className="volunteer-loading">
             <div className="loading-spinner"></div>
             <h3>Loading volunteer requests...</h3>
-            <p>Please wait while we fetch the latest registrations.</p>
+            <p>Fetching the latest volunteer registrations from the server.</p>
           </div>
         )}
 
         {!loading && !error && filteredApplications.length === 0 && (
           <div className="volunteer-empty">
-            <div className="volunteer-empty-icon">{search ? "⌕" : "🤝"}</div>
+            <div className="volunteer-empty-icon">{search ? "🔍" : "🤝"}</div>
             <h3>
               {search || statusFilter !== "All"
                 ? "No matching volunteers"
@@ -412,7 +412,7 @@ function VolunteerRequests() {
                 </div>
                 <h2>Registered Volunteers</h2>
                 <p>
-                  Review contact details, approve volunteers or manage
+                  Review contact details, approve volunteers, or manage
                   requests.
                 </p>
               </div>
@@ -421,14 +421,13 @@ function VolunteerRequests() {
             <div className="volunteer-list">
               {filteredApplications.map((item) => {
                 const isUpdating = updatingId === item._id;
-                const currentStatus = item.status || "Pending";
-
-                const statusBadgeColors =
+                const currentStatus = normalizeStatus(item.status);
+                const statusTone =
                   currentStatus === "Approved"
-                    ? { bg: "#dcfce7", color: "#15803d" }
+                    ? "is-approved"
                     : currentStatus === "Rejected"
-                    ? { bg: "#fee2e2", color: "#b91c1c" }
-                    : { bg: "#fef3c7", color: "#b45309" };
+                    ? "is-rejected"
+                    : "is-pending";
 
                 return (
                   <article className="volunteer-request-card" key={item._id}>
@@ -451,20 +450,14 @@ function VolunteerRequests() {
                         </div>
                       </div>
 
-                      <span
-                        className="volunteer-status"
-                        style={{
-                          background: statusBadgeColors.bg,
-                          color: statusBadgeColors.color,
-                        }}
-                      >
+                      <span className={`volunteer-status ${statusTone}`}>
                         {currentStatus}
                       </span>
                     </div>
 
                     <div className="volunteer-details">
                       <div className="volunteer-detail">
-                        <div className="detail-icon">✉</div>
+                        <div className="detail-icon">✉️</div>
                         <div>
                           <span>EMAIL</span>
                           <strong>{item.email || "Not provided"}</strong>
@@ -472,7 +465,7 @@ function VolunteerRequests() {
                       </div>
 
                       <div className="volunteer-detail">
-                        <div className="detail-icon">☎</div>
+                        <div className="detail-icon">📞</div>
                         <div>
                           <span>PHONE</span>
                           <strong>{item.phone || "Not provided"}</strong>
@@ -490,7 +483,7 @@ function VolunteerRequests() {
                       </div>
 
                       <div className="volunteer-detail">
-                        <div className="detail-icon">◷</div>
+                        <div className="detail-icon">🕒</div>
                         <div>
                           <span>SUBMITTED</span>
                           <strong>{formatDate(item.createdAt)}</strong>
@@ -498,33 +491,15 @@ function VolunteerRequests() {
                       </div>
                     </div>
 
-                    <div
-                      className="volunteer-card-footer"
-                      style={{ flexWrap: "wrap", gap: "10px" }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "8px",
-                          flexWrap: "wrap",
-                        }}
-                      >
+                    <div className="volunteer-card-footer">
+                      <div className="volunteer-status-actions">
                         <button
                           type="button"
                           disabled={isUpdating}
                           onClick={() => updateStatus(item._id, "Pending")}
-                          style={{
-                            padding: "7px 12px",
-                            borderRadius: "8px",
-                            border: "1px solid #d1d5db",
-                            background:
-                              currentStatus === "Pending" ? "#f59e0b" : "#fff",
-                            color:
-                              currentStatus === "Pending" ? "#fff" : "#374151",
-                            fontWeight: "600",
-                            fontSize: "12px",
-                            cursor: "pointer",
-                          }}
+                          className={`vol-action-btn pending ${
+                            currentStatus === "Pending" ? "is-active" : ""
+                          }`}
                         >
                           Pending
                         </button>
@@ -533,18 +508,9 @@ function VolunteerRequests() {
                           type="button"
                           disabled={isUpdating}
                           onClick={() => updateStatus(item._id, "Approved")}
-                          style={{
-                            padding: "7px 12px",
-                            borderRadius: "8px",
-                            border: "1px solid #16a34a",
-                            background:
-                              currentStatus === "Approved" ? "#16a34a" : "#fff",
-                            color:
-                              currentStatus === "Approved" ? "#fff" : "#16a34a",
-                            fontWeight: "600",
-                            fontSize: "12px",
-                            cursor: "pointer",
-                          }}
+                          className={`vol-action-btn approve ${
+                            currentStatus === "Approved" ? "is-active" : ""
+                          }`}
                         >
                           ✓ Approve
                         </button>
@@ -553,18 +519,9 @@ function VolunteerRequests() {
                           type="button"
                           disabled={isUpdating}
                           onClick={() => updateStatus(item._id, "Rejected")}
-                          style={{
-                            padding: "7px 12px",
-                            borderRadius: "8px",
-                            border: "1px solid #dc2626",
-                            background:
-                              currentStatus === "Rejected" ? "#dc2626" : "#fff",
-                            color:
-                              currentStatus === "Rejected" ? "#fff" : "#dc2626",
-                            fontWeight: "600",
-                            fontSize: "12px",
-                            cursor: "pointer",
-                          }}
+                          className={`vol-action-btn reject ${
+                            currentStatus === "Rejected" ? "is-active" : ""
+                          }`}
                         >
                           × Reject
                         </button>

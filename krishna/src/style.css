@@ -1,419 +1,451 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap");
 
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-body {
-  font-family: "Poppins", sans-serif;
-  background: #fffaf4;
-  color: #333;
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
-html {
-  scroll-behavior: smooth;
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   NAVBAR & BUTTONS
+========================================================= */
 
 .navbar {
-  background: rgba(75, 45, 30, 0.96);
-  padding: 15px 0;
-  box-shadow: 0 5px 20px rgba(0,0,0,.15);
+  width: 100%;
+  background: #ffffff;
+  padding: 14px 28px;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
 
 .navbar-brand {
-  font-size: 21px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a !important;
+  text-decoration: none;
 }
 
 .nav-link {
-  color: white !important;
-  margin: 0 5px;
-  transition: .3s;
+  color: #334155 !important;
+  font-weight: 600;
+  margin: 0 6px;
+  text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 .nav-link:hover {
-  color: #ffd166 !important;
-  transform: translateY(-2px);
+  color: #1e3a5f !important;
 }
 
 .login-btn {
-  color: #5b3824;
-  font-weight: 600;
-  border-radius: 30px;
-  padding: 8px 20px;
+  color: #ffffff;
+  background: #1e3a5f;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 8px 18px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
 }
 
+.login-btn:hover {
+  background: #152b47;
+}
+
+.main-btn {
+  background: #1e3a5f;
+  border: none;
+  color: #ffffff;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.2s ease;
+}
+
+.main-btn:hover {
+  background: #152b47;
+  color: #ffffff;
+}
+
+.outline-btn {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.2s ease;
+}
+
+.outline-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* =========================================================
+   HERO & SECTIONS
+========================================================= */
+
 .hero {
-  min-height: 100vh;
-  padding: 150px 10%;
+  width: 100%;
+  min-height: 76vh;
+  padding: 64px 28px;
   display: flex;
   align-items: center;
-  position: relative;
-  overflow: hidden;
-  background:
-    linear-gradient(90deg, rgba(65,38,24,.92), rgba(65,38,24,.45)),
-    url("https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=1800&q=90");
-  background-size: cover;
-  background-position: center;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .hero-content {
-  max-width: 700px;
-  color: white;
-  animation: fadeUp 1.2s ease;
+  width: 100%;
+  color: #0f172a;
 }
 
 .paw {
-  font-size: 55px;
+  font-size: 36px;
+  display: inline-block;
+  margin-bottom: 10px;
 }
 
 .hero h1 {
-  font-size: 60px;
+  font-size: clamp(32px, 5vw, 52px);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.15;
+  color: #0f172a;
 }
 
 .hero h1 span {
-  color: #ffd166;
+  color: #1e3a5f;
   display: block;
 }
 
 .hero p {
-  font-size: 18px;
-  margin: 25px 0;
-  line-height: 1.8;
-}
-
-.floating-dog {
-  position: absolute;
-  right: 10%;
-  bottom: 12%;
-  font-size: 110px;
-  animation: dogFloat 3s infinite ease-in-out;
-}
-
-.main-btn {
-  background: #d9773f;
-  border: none;
-  color: white;
-  padding: 12px 25px;
-  border-radius: 30px;
-  font-weight: 600;
-  transition: .3s;
-}
-
-.main-btn:hover {
-  background: #b85d2b;
-  color: white;
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px rgba(0,0,0,.2);
-}
-
-.outline-btn {
-  border: 2px solid white;
-  color: white;
-  padding: 10px 25px;
-  border-radius: 30px;
-}
-
-.outline-btn:hover {
-  background: white;
-  color: #5b3824;
+  font-size: 16px;
+  margin: 18px 0 24px;
+  line-height: 1.75;
+  color: #475569;
+  max-width: 760px;
 }
 
 .section-padding {
-  padding: 90px 0;
+  width: 100%;
+  padding: 56px 28px;
 }
 
 .section-title {
   text-align: center;
-  margin-bottom: 55px;
+  margin-bottom: 36px;
 }
 
 .section-title span {
-  font-size: 35px;
+  font-size: 26px;
 }
 
 .section-title h1,
 .section-title h2 {
-  color: #5b3824;
-  font-weight: 700;
-  margin-top: 10px;
+  color: #0f172a;
+  font-weight: 800;
+  margin-top: 8px;
 }
 
 .section-title p {
-  color: #777;
+  color: #64748b;
+  margin-top: 6px;
 }
 
 .stats {
-  background: #fff;
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .stat-box {
-  padding: 25px;
-  transition: .3s;
-}
-
-.stat-box:hover {
-  transform: translateY(-8px);
+  padding: 20px;
+  text-align: center;
 }
 
 .stat-box h2 {
-  color: #d9773f;
-  font-size: 42px;
+  color: #1e3a5f;
+  font-size: 34px;
   font-weight: 800;
+}
+
+/* =========================================================
+   CARDS, FORMS & CONTAINERS
+========================================================= */
+
+.dog-card,
+.care-card,
+.donation-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
 }
 
 .dog-card {
-  border: none;
   overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(91,56,36,.12);
-  transition: .4s;
-}
-
-.dog-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 20px 40px rgba(91,56,36,.2);
 }
 
 .dog-card img {
-  height: 260px;
+  width: 100%;
+  height: 220px;
   object-fit: cover;
+  display: block;
 }
 
-.dog-card h4 {
-  color: #5b3824;
-  font-weight: 700;
-}
-
-.dog-info {
-  color: #d9773f;
-  font-weight: 600;
-}
-
-.help-section {
-  padding: 90px 0;
-  background: #f2dfcf;
-}
-
-.help-section h2 {
-  color: #5b3824;
-  font-size: 40px;
-  font-weight: 700;
-}
-
-.page-section {
-  padding: 140px 0 90px;
-  min-height: 80vh;
-}
-
-.care-card {
-  background: white;
-  padding: 35px;
-  text-align: center;
-  border-radius: 20px;
-  height: 100%;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
-  transition: .4s;
-}
-
-.care-card:hover {
-  transform: translateY(-10px);
-}
-
-.care-icon {
-  font-size: 50px;
-  margin-bottom: 15px;
-}
-
+.dog-card h4,
 .care-card h3 {
-  color: #5b3824;
-}
-
-.about-box {
-  text-align: center;
-  background: #f2dfcf;
-  padding: 70px 30px;
-  border-radius: 30px;
-  font-size: 80px;
-}
-
-.about-box h3 {
-  font-size: 28px;
-  color: #5b3824;
-}
-
-.about-box p {
-  font-size: 17px;
-}
-
-.form-container {
-  background: white;
-  max-width: 800px;
-  margin: auto;
-  padding: 40px;
-  border-radius: 25px;
-  box-shadow: 0 10px 40px rgba(0,0,0,.1);
-}
-
-.form-control {
-  padding: 13px;
-  border-radius: 10px;
-}
-
-.form-control:focus {
-  border-color: #d9773f;
-  box-shadow: 0 0 0 3px rgba(217,119,63,.15);
-}
-
-.form-container label {
-  font-weight: 600;
-  margin-bottom: 7px;
-}
-
-.donation-card {
-  background: white;
-  text-align: center;
-  padding: 35px 20px;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px rgba(0,0,0,.08);
-  transition: .3s;
-}
-
-.donation-card:hover {
-  transform: translateY(-8px);
-}
-
-.donation-icon {
-  font-size: 45px;
-}
-
-.donation-card h2 {
-  color: #d9773f;
+  color: #0f172a;
   font-weight: 800;
 }
 
-.upi-box {
-  text-align: center;
-  background: #f2dfcf;
-  padding: 40px;
-  border-radius: 25px;
-}
-
-.contact-info {
-  background: #f2dfcf;
-  padding: 40px;
-  border-radius: 25px;
-}
-
-.contact-info h3 {
-  color: #5b3824;
-  margin-bottom: 30px;
-}
-
-.contact-info p {
-  margin: 20px 0;
-}
-
-.auth-section {
-  min-height: 100vh;
-  padding-top: 130px;
-  padding-bottom: 70px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background:
-    linear-gradient(rgba(91,56,36,.8), rgba(91,56,36,.8)),
-    url("https://images.unsplash.com/photo-1558788353-f76d92427f16?auto=format&fit=crop&w=1600&q=80");
-  background-size: cover;
-}
-
-.auth-card {
-  width: 430px;
-  background: white;
-  padding: 45px;
-  border-radius: 25px;
-  text-align: center;
-  box-shadow: 0 20px 50px rgba(0,0,0,.25);
-  animation: fadeUp .8s ease;
-}
-
-.auth-dog {
-  font-size: 65px;
-}
-
-.auth-card h2 {
-  color: #5b3824;
+.dog-info {
+  color: #b45309;
   font-weight: 700;
 }
 
+.care-card {
+  padding: 24px;
+  text-align: center;
+  height: 100%;
+}
+
+.care-icon,
+.donation-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+}
+
+.help-section {
+  width: 100%;
+  padding: 56px 28px;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.help-section h2 {
+  color: #0f172a;
+  font-size: clamp(26px, 3.5vw, 36px);
+  font-weight: 800;
+}
+
+.page-section {
+  width: 100%;
+  padding: 40px 28px 64px;
+  min-height: 75vh;
+  background: #f8fafc;
+}
+
+.about-box,
+.upi-box,
+.contact-info {
+  width: 100%;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 32px 24px;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.about-box h3,
+.contact-info h3 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 16px;
+}
+
+.about-box p,
+.contact-info p {
+  font-size: 15px;
+  color: #475569;
+  margin: 12px 0;
+}
+
+.form-container {
+  width: 100%;
+  max-width: none;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 28px;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+}
+
+.form-container label {
+  display: block;
+  font-weight: 700;
+  font-size: 13px;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.form-control:focus {
+  outline: none;
+  border-color: #1e3a5f;
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+}
+
+.donation-card {
+  text-align: center;
+  padding: 24px 20px;
+}
+
+.donation-card h2 {
+  color: #1e3a5f;
+  font-weight: 800;
+}
+
+/* =========================================================
+   AUTH & FOOTER
+========================================================= */
+
+.auth-section {
+  width: 100%;
+  min-height: 100vh;
+  padding: 36px 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f8fafc;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  padding: 32px 28px;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.auth-dog {
+  font-size: 44px;
+  margin-bottom: 10px;
+}
+
+.auth-card h2 {
+  color: #0f172a;
+  font-weight: 800;
+}
+
 .footer {
-  background: #3c281d;
-  color: white;
-  padding: 55px 0;
+  width: 100%;
+  background: #0f172a;
+  color: #cbd5e1;
+  padding: 40px 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .footer h3 {
-  color: #ffd166;
+  color: #fbbf24;
 }
 
 .social-icons {
   display: flex;
   justify-content: center;
-  gap: 20px;
-  font-size: 25px;
-  margin: 20px;
+  gap: 18px;
+  font-size: 20px;
+  margin: 16px 0;
 }
 
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(40px);
-  }
+/* =========================================================
+   TABLET & MOBILE RESPONSIVE
+========================================================= */
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes dogFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-
-  50% {
-    transform: translateY(-25px) rotate(3deg);
+@media (min-width: 1400px) {
+  .navbar,
+  .hero,
+  .section-padding,
+  .help-section,
+  .page-section,
+  .footer {
+    padding-left: 48px;
+    padding-right: 48px;
   }
 }
 
-@media(max-width: 768px) {
+@media (max-width: 768px) {
+  .navbar {
+    padding: 12px 16px;
+  }
 
   .hero {
-    padding: 130px 25px 80px;
+    padding: 40px 16px;
+    min-height: auto;
   }
 
   .hero h1 {
-    font-size: 42px;
-  }
-
-  .floating-dog {
-    display: none;
+    font-size: 32px;
   }
 
   .hero p {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .auth-card {
-    width: 90%;
-    padding: 30px;
+    padding: 24px 18px;
   }
 
-  .page-section {
-    padding-top: 120px;
+  .form-container {
+    padding: 20px 16px;
   }
 
+  .page-section,
+  .section-padding,
+  .help-section,
+  .footer {
+    padding: 28px 14px 44px;
+  }
 }
