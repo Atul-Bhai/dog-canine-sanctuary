@@ -7,6 +7,7 @@ import {
   useLocation,
 } from "react-router-dom";
 
+import "./navbar.css";
 import Navbar from "./navbar";
 import Footer from "./footer";
 
