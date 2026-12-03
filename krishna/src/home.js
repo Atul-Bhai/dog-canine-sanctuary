@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./home.css";
 
@@ -75,8 +75,9 @@ const FALLBACK_DOGS = [
 ];
 
 function Home() {
-  const [searchParams] = useSearchParams();
-  const urlQuery = searchParams.get("q") || "";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = (searchParams.get("q") || "").trim();
+  const dogsSectionRef = useRef(null);
 
   const [dogs, setDogs] = useState(FALLBACK_DOGS);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -96,12 +97,30 @@ function Home() {
       .catch(() => {});
   }, []);
 
+  // Search query aate hi category reset karke Dogs section par scroll karein
+  useEffect(() => {
+    if (urlQuery) {
+      setSelectedCategory("All");
+      if (dogsSectionRef.current) {
+        dogsSectionRef.current.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  }, [urlQuery]);
+
+  const handleClearSearch = () => {
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("q");
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const filteredDogs = dogs.filter((dog) => {
+    const q = urlQuery.toLowerCase();
     const matchesSearch =
-      !urlQuery ||
-      dog.name?.toLowerCase().includes(urlQuery.toLowerCase()) ||
-      dog.breed?.toLowerCase().includes(urlQuery.toLowerCase()) ||
-      dog.description?.toLowerCase().includes(urlQuery.toLowerCase());
+      !q ||
+      dog.name?.toLowerCase().includes(q) ||
+      dog.breed?.toLowerCase().includes(q) ||
+      dog.age?.toLowerCase().includes(q) ||
+      dog.description?.toLowerCase().includes(q);
 
     const matchesCat =
       selectedCategory === "All" ||
@@ -238,7 +257,7 @@ function Home() {
       </section>
 
       {/* AVAILABLE DOGS */}
-      <section className="dogs-section">
+      <section className="dogs-section" ref={dogsSectionRef}>
         <div className="section-container">
           <div className="section-heading">
             <span className="heading-pill">ADOPTION CATALOG</span>
@@ -247,7 +266,7 @@ function Home() {
             </h2>
             <p>
               {urlQuery
-                ? `Showing results for "${urlQuery}"`
+                ? `Showing ${filteredDogs.length} result(s) for "${urlQuery}"`
                 : "Filter by category or open Quick View for full care details."}
             </p>
           </div>
@@ -276,48 +295,75 @@ function Home() {
             ))}
           </div>
 
-          <div className="dogs-grid">
-            {filteredDogs.map((dog) => (
-              <div key={dog._id || dog.name} className="dog-card">
-                <div className="dog-card-media">
-                  <img src={dog.image} alt={dog.name} />
-                  <span className="dog-card-badge">
-                    {dog.medicalStatus || "Available"}
-                  </span>
-                </div>
-
-                <div className="dog-card-body">
-                  <h3 className="dog-card-title">{dog.name}</h3>
-                  <div className="dog-card-tags">
-                    <span className="dog-tag-breed">{dog.breed}</span>
-                    <span className="dog-tag-age">{dog.age}</span>
+          {filteredDogs.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "32px 16px" }}>
+              <p style={{ marginBottom: "14px", color: "#475569" }}>
+                No dog found matching &ldquo;{urlQuery}&rdquo;.
+              </p>
+              {urlQuery && (
+                <button
+                  type="button"
+                  onClick={handleClearSearch}
+                  className="outline-btn"
+                >
+                  Show All Dogs
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="dogs-grid">
+              {filteredDogs.map((dog) => (
+                <div key={dog._id || dog.name} className="dog-card">
+                  <div className="dog-card-media">
+                    <img src={dog.image} alt={dog.name} />
+                    <span className="dog-card-badge">
+                      {dog.medicalStatus || "Available"}
+                    </span>
                   </div>
-                  <p className="dog-card-desc">{dog.description}</p>
 
-                  <div className="dog-card-actions">
-                    <button
-                      type="button"
-                      onClick={() => setQuickViewDog(dog)}
-                      className="dog-quick-btn"
-                    >
-                      Quick View
-                    </button>
-                    <Link
-                      to={`/adoption?dog=${encodeURIComponent(dog.name)}`}
-                      className="dog-card-btn"
-                    >
-                      Adopt Now
-                    </Link>
+                  <div className="dog-card-body">
+                    <h3 className="dog-card-title">{dog.name}</h3>
+                    <div className="dog-card-tags">
+                      <span className="dog-tag-breed">{dog.breed}</span>
+                      <span className="dog-tag-age">{dog.age}</span>
+                    </div>
+                    <p className="dog-card-desc">{dog.description}</p>
+
+                    <div className="dog-card-actions">
+                      <button
+                        type="button"
+                        onClick={() => setQuickViewDog(dog)}
+                        className="dog-quick-btn"
+                      >
+                        Quick View
+                      </button>
+                      <Link
+                        to={`/adoption?dog=${encodeURIComponent(dog.name)}`}
+                        className="dog-card-btn"
+                      >
+                        Adopt Now
+                      </Link>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <div className="center-button">
-            <Link to="/adoption" className="outline-btn">
-              View All Dogs →
-            </Link>
+            {urlQuery ? (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                className="outline-btn"
+              >
+                Clear Search &amp; View All Dogs
+              </button>
+            ) : (
+              <Link to="/adoption" className="outline-btn">
+                Adopt Now →
+              </Link>
+            )}
           </div>
         </div>
       </section>

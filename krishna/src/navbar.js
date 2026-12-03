@@ -64,11 +64,11 @@ function Navbar() {
     const trimmed = searchQuery.trim();
 
     if (!trimmed) {
-      navigate("/adoption");
+      navigate("/");
       return;
     }
 
-    navigate(`/adoption?q=${encodeURIComponent(trimmed)}`);
+    navigate(`/?q=${encodeURIComponent(trimmed)}`);
   };
 
   const navLinks = [
