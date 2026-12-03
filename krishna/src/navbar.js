@@ -1,12 +1,17 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import "./navbar.css";
 
 function Navbar() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    setSearchQuery(params.get("q") || "");
+  }, [location.search]);
 
   let user = null;
   try {
@@ -27,10 +32,43 @@ function Navbar() {
     navigate("/login", { replace: true });
   };
 
+  const resetSearchUrlIfActive = () => {
+    const params = new URLSearchParams(location.search);
+    if (params.has("q")) {
+      params.delete("q");
+      const nextSearch = params.toString();
+      navigate(
+        `${location.pathname}${nextSearch ? `?${nextSearch}` : ""}`,
+        { replace: true }
+      );
+    }
+  };
+
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+
+    if (value.trim() === "") {
+      resetSearchUrlIfActive();
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
+    resetSearchUrlIfActive();
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setMenuOpen(false);
-    navigate(`/?q=${encodeURIComponent(searchQuery.trim())}`);
+    const trimmed = searchQuery.trim();
+
+    if (!trimmed) {
+      navigate("/adoption");
+      return;
+    }
+
+    navigate(`/adoption?q=${encodeURIComponent(trimmed)}`);
   };
 
   const navLinks = [
@@ -68,13 +106,44 @@ function Navbar() {
 
         <form className="amz-search-form" onSubmit={handleSearchSubmit}>
           <span className="amz-search-tag">All Breeds</span>
-          <input
-            type="text"
-            className="amz-search-input"
-            placeholder="Search Labrador, Indie, Golden Retriever..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          <div
+            style={{
+              position: "relative",
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
+            <input
+              type="text"
+              className="amz-search-input"
+              placeholder="Search Labrador, Indie, Golden Retriever..."
+              value={searchQuery}
+              onChange={handleSearchChange}
+              style={{ width: "100%", paddingRight: "32px" }}
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Clear search"
+                title="Clear"
+                style={{
+                  position: "absolute",
+                  right: "8px",
+                  background: "transparent",
+                  border: "none",
+                  fontSize: "18px",
+                  lineHeight: 1,
+                  cursor: "pointer",
+                  color: "#64748b",
+                  padding: "2px 4px",
+                }}
+              >
+                ×
+              </button>
+            )}
+          </div>
           <button type="submit" className="amz-search-btn" title="Search">
             🔍
           </button>
