@@ -231,7 +231,7 @@ const donationSchema = new mongoose.Schema(
 const Donation = mongoose.model("Donation", donationSchema);
 
 // =====================================================
-// SEED INITIAL DOGS & STAFF
+// SEED INITIAL DOGS, STAFF & ADMIN ACCOUNTS
 // =====================================================
 async function seedInitialData() {
   try {
@@ -340,6 +340,31 @@ async function seedInitialData() {
         },
       ]);
       console.log("Initial sanctuary staff seeded.");
+    }
+
+    const defaultAdminPassword =
+      process.env.DEFAULT_ADMIN_PASSWORD || "Admin@12345";
+    const adminNames = {
+      "atul7179@gmail.com": "Atul Baghel",
+      "kanhaiya121@gmail.com": "Kanhaiya Patel",
+      "sumit77@gmail.com": "Sumit Sharma",
+    };
+
+    for (const adminEmail of ADMIN_EMAILS) {
+      const existingAdmin = await User.findOne({ email: adminEmail });
+      if (!existingAdmin) {
+        const hashedPassword = await bcrypt.hash(defaultAdminPassword, 10);
+        await User.create({
+          name: adminNames[adminEmail] || "Sanctuary Admin",
+          email: adminEmail,
+          password: hashedPassword,
+          role: "admin",
+        });
+        console.log(`Seeded admin account: ${adminEmail}`);
+      } else if (existingAdmin.role !== "admin") {
+        existingAdmin.role = "admin";
+        await existingAdmin.save();
+      }
     }
   } catch (err) {
     console.error("Error seeding initial data:", err);

@@ -2,8 +2,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import "./signup.css";
 
-const API_URL =
-  process.env.REACT_APP_API_URL || "http://localhost:5000";
+const API_URL = (
+  process.env.REACT_APP_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function Signup() {
   const navigate = useNavigate();
@@ -49,7 +50,10 @@ function Signup() {
           localStorage.setItem("adminToken", token);
         }
         localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("userEmail", String(user.email || payload.email).toLowerCase());
+        localStorage.setItem(
+          "userEmail",
+          String(user.email || payload.email).toLowerCase()
+        );
         localStorage.setItem("userRole", isAdmin ? "admin" : "user");
         localStorage.setItem("isAdmin", isAdmin ? "true" : "false");
         localStorage.setItem(
@@ -166,6 +170,7 @@ function Signup() {
                   type="text"
                   placeholder="Enter your full name"
                   autoComplete="name"
+                  disabled={loading}
                   required
                 />
               </div>
@@ -181,6 +186,7 @@ function Signup() {
                   type="email"
                   placeholder="you@example.com"
                   autoComplete="email"
+                  disabled={loading}
                   required
                 />
               </div>
@@ -197,13 +203,14 @@ function Signup() {
                   placeholder="Create a password (min 6 chars)"
                   autoComplete="new-password"
                   minLength={6}
+                  disabled={loading}
                   required
                 />
               </div>
             </div>
 
             <label className="signup-terms">
-              <input type="checkbox" required />
+              <input type="checkbox" disabled={loading} required />
               <span>I agree to join the DogCanine Sanctuary community.</span>
             </label>
 

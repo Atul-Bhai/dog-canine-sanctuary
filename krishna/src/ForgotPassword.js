@@ -2,8 +2,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import "./ForgotPassword.css";
 
-const API_URL =
-  process.env.REACT_APP_API_URL || "http://localhost:5000";
+const API_URL = (
+  process.env.REACT_APP_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function ForgotPassword() {
   const navigate = useNavigate();
@@ -186,6 +187,7 @@ function ForgotPassword() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
+                  disabled={loading}
                   required
                 />
               </div>
@@ -203,6 +205,7 @@ function ForgotPassword() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   autoComplete="new-password"
                   minLength={6}
+                  disabled={loading}
                   required
                 />
               </div>
@@ -220,6 +223,7 @@ function ForgotPassword() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   autoComplete="new-password"
                   minLength={6}
+                  disabled={loading}
                   required
                 />
               </div>

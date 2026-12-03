@@ -208,6 +208,9 @@ function AdminDashboard() {
   };
 
   const handleAdoptionStatus = async (id, status) => {
+    setAdoptions((prev) =>
+      prev.map((item) => (item._id === id ? { ...item, status } : item))
+    );
     try {
       await fetch(`${API_URL}/api/adoption/${id}/status`, {
         method: "PATCH",
@@ -218,7 +221,44 @@ function AdminDashboard() {
     } catch {}
   };
 
+  const handleDeleteAdoption = async (id) => {
+    try {
+      await fetch(`${API_URL}/api/adoption/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+      fetchAllData();
+    } catch {}
+  };
+
+  const handleVolunteerStatus = async (id, status) => {
+    setVolunteers((prev) =>
+      prev.map((item) => (item._id === id ? { ...item, status } : item))
+    );
+    try {
+      await fetch(`${API_URL}/api/volunteer/${id}/status`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status }),
+      });
+      fetchAllData();
+    } catch {}
+  };
+
+  const handleDeleteVolunteer = async (id) => {
+    try {
+      await fetch(`${API_URL}/api/volunteer/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      });
+      fetchAllData();
+    } catch {}
+  };
+
   const handleRescueStatus = async (id, status) => {
+    setRescues((prev) =>
+      prev.map((item) => (item._id === id ? { ...item, status } : item))
+    );
     try {
       await fetch(`${API_URL}/api/rescue/${id}/status`, {
         method: "PATCH",
@@ -699,7 +739,7 @@ function AdminDashboard() {
                         onClick={() => handleDeleteStaff(m._id)}
                         className="admin-danger-btn"
                       >
-                        Remove
+                        Delete
                       </button>
                     </div>
                   ))}
@@ -816,10 +856,28 @@ function AdminDashboard() {
                         <span className="admin-status-navy">{a.status}</span>
                         <button
                           type="button"
-                          onClick={() => handleAdoptionStatus(a._id, "Approved")}
-                          className="admin-approve-btn"
+                          onClick={() => handleAdoptionStatus(a._id, "Pending")}
+                          className={`admin-pending-btn ${
+                            a.status === "Pending" ? "is-active" : ""
+                          }`}
                         >
-                          Approve
+                          {a.status === "Pending" ? "Pending ✓" : "Pending"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdoptionStatus(a._id, "Approved")}
+                          className={`admin-approve-btn ${
+                            a.status === "Approved" ? "is-active" : ""
+                          }`}
+                        >
+                          {a.status === "Approved" ? "Approved ✓" : "Approved"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAdoption(a._id)}
+                          className="admin-danger-btn"
+                        >
+                          Delete
                         </button>
                       </div>
                     </div>
@@ -847,13 +905,27 @@ function AdminDashboard() {
                         {r.location}
                         <div className="admin-row-alert">{r.condition}</div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRescueStatus(r._id, "Rescued")}
-                        className="admin-approve-btn"
-                      >
-                        {r.status === "Rescued" ? "Rescued ✔" : "Mark Rescued"}
-                      </button>
+                      <div className="admin-action-inline">
+                        <span className="admin-status-navy">{r.status}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRescueStatus(r._id, "Reported")}
+                          className={`admin-pending-btn ${
+                            r.status !== "Rescued" ? "is-active" : ""
+                          }`}
+                        >
+                          {r.status !== "Rescued" ? "Pending ✓" : "Pending"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRescueStatus(r._id, "Rescued")}
+                          className={`admin-approve-btn ${
+                            r.status === "Rescued" ? "is-active" : ""
+                          }`}
+                        >
+                          {r.status === "Rescued" ? "Approved ✓" : "Approved"}
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -877,6 +949,36 @@ function AdminDashboard() {
                       <div className="admin-row-main">
                         <strong>{v.name}</strong> ({v.phone} • {v.email}) —
                         Activity: {v.activity} ({v.status})
+                      </div>
+                      <div className="admin-action-inline">
+                        <span className="admin-status-navy">{v.status}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleVolunteerStatus(v._id, "Pending")}
+                          className={`admin-pending-btn ${
+                            v.status === "Pending" ? "is-active" : ""
+                          }`}
+                        >
+                          {v.status === "Pending" ? "Pending ✓" : "Pending"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleVolunteerStatus(v._id, "Approved")
+                          }
+                          className={`admin-approve-btn ${
+                            v.status === "Approved" ? "is-active" : ""
+                          }`}
+                        >
+                          {v.status === "Approved" ? "Approved ✓" : "Approved"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVolunteer(v._id)}
+                          className="admin-danger-btn"
+                        >
+                          Delete
+                        </button>
                       </div>
                     </div>
                   ))}
