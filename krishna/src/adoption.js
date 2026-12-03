@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import "./adoption.css";
 
@@ -29,10 +29,12 @@ const WHY_ADOPT = [
 
 function Adoption() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const preselectedDog = searchParams.get("dog") || "";
+  const urlQuery = (searchParams.get("q") || "").trim();
 
   const [dogs, setDogs] = useState([]);
+  const [searchTerm, setSearchTerm] = useState(urlQuery);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -46,29 +48,69 @@ function Adoption() {
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
+    setSearchTerm(urlQuery);
+  }, [urlQuery]);
+
+  useEffect(() => {
     fetch(`${API_URL}/api/dogs`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.dogs)) {
           const available = data.dogs.filter((d) => d.status === "Available");
           setDogs(available);
-          if (!preselectedDog && available.length > 0) {
-            setFormData((prev) => ({ ...prev, dog: available[0].name }));
-          }
         }
       })
       .catch(() => {});
-  }, [preselectedDog]);
+  }, []);
+
+  const filteredDogs = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return dogs;
+    return dogs.filter((d) => {
+      const name = String(d.name || "").toLowerCase();
+      const breed = String(d.breed || "").toLowerCase();
+      const age = String(d.age || "").toLowerCase();
+      const gender = String(d.gender || "").toLowerCase();
+      return (
+        name.includes(q) ||
+        breed.includes(q) ||
+        age.includes(q) ||
+        gender.includes(q)
+      );
+    });
+  }, [dogs, searchTerm]);
 
   useEffect(() => {
     if (preselectedDog) {
       setFormData((prev) => ({ ...prev, dog: preselectedDog }));
+      return;
     }
-  }, [preselectedDog]);
+
+    if (searchTerm.trim() && filteredDogs.length > 0) {
+      setFormData((prev) => {
+        const stillMatches = filteredDogs.some(
+          (d) => d.name.toLowerCase() === prev.dog.toLowerCase()
+        );
+        return stillMatches ? prev : { ...prev, dog: filteredDogs[0].name };
+      });
+      return;
+    }
+
+    if (!searchTerm.trim() && dogs.length > 0) {
+      setFormData((prev) => ({ ...prev, dog: prev.dog || dogs[0].name }));
+    }
+  }, [preselectedDog, searchTerm, filteredDogs, dogs]);
 
   const selectedDogObj = dogs.find(
     (d) => d.name.toLowerCase() === formData.dog.toLowerCase()
   );
+
+  const handleClearSearch = () => {
+    setSearchTerm("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("q");
+    setSearchParams(nextParams);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -144,8 +186,10 @@ function Adoption() {
                 <span>Vaccinated &amp; Dewormed</span>
               </div>
               <div className="adoption-stat-box">
-                <strong>{dogs.length} Dogs</strong>
-                <span>Available Now</span>
+                <strong>{filteredDogs.length} Dogs</strong>
+                <span>
+                  {searchTerm.trim() ? "Matching Search" : "Available Now"}
+                </span>
               </div>
             </div>
           </div>
@@ -161,6 +205,22 @@ function Adoption() {
             </div>
 
             <div className="adoption-card-body">
+              {searchTerm.trim() && (
+                <div className="adoption-search-status">
+                  <span>
+                    Showing <strong>{filteredDogs.length}</strong> match(es) for{" "}
+                    <strong>&ldquo;{searchTerm.trim()}&rdquo;</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearSearch}
+                    className="adoption-clear-btn"
+                  >
+                    Clear Search
+                  </button>
+                </div>
+              )}
+
               {submitted && (
                 <div className="adoption-alert-success">
                   <strong>Adoption Request Submitted!</strong> Our sanctuary team
@@ -231,14 +291,18 @@ function Adoption() {
                       }
                       required
                     >
-                      <option value="">-- Choose an Available Dog --</option>
-                      {dogs.map((d) => (
+                      <option value="">
+                        {searchTerm.trim() && filteredDogs.length === 0
+                          ? `-- No dog found for "${searchTerm.trim()}" --`
+                          : "-- Choose an Available Dog --"}
+                      </option>
+                      {filteredDogs.map((d) => (
                         <option key={d._id} value={d.name}>
                           {d.name} — {d.breed} ({d.age})
                         </option>
                       ))}
                       {preselectedDog &&
-                        !dogs.some((d) => d.name === preselectedDog) && (
+                        !filteredDogs.some((d) => d.name === preselectedDog) && (
                           <option value={preselectedDog}>{preselectedDog}</option>
                         )}
                     </select>
@@ -327,7 +391,9 @@ function Adoption() {
               </div>
             ) : (
               <div className="adoption-empty-summary">
-                Select a dog from the form to view medical and diet details.
+                {searchTerm.trim() && filteredDogs.length === 0
+                  ? `No available dog matched "${searchTerm.trim()}". Click Clear Search to see all available dogs.`
+                  : "Select a dog from the form to view medical and diet details."}
               </div>
             )}
           </div>
