@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import "./AdminDashboard.css";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+const DEFAULT_DOG_IMAGE =
+  "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80";
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -33,6 +35,7 @@ function AdminDashboard() {
   const [donations, setDonations] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [users, setUsers] = useState([]);
+  const [imageError, setImageError] = useState("");
 
   const [newDog, setNewDog] = useState({
     name: "",
@@ -81,8 +84,12 @@ function AdminDashboard() {
         contactRes,
         usersRes,
       ] = await Promise.all([
-        fetch(`${API_URL}/api/dogs`).then((r) => r.json()).catch(() => ({})),
-        fetch(`${API_URL}/api/staff`).then((r) => r.json()).catch(() => ({})),
+        fetch(`${API_URL}/api/dogs`, { headers })
+          .then((r) => r.json())
+          .catch(() => ({})),
+        fetch(`${API_URL}/api/staff`)
+          .then((r) => r.json())
+          .catch(() => ({})),
         fetch(`${API_URL}/api/adoption`, { headers })
           .then((r) => r.json())
           .catch(() => ({})),
@@ -128,22 +135,46 @@ function AdminDashboard() {
     navigate("/login", { replace: true });
   };
 
+  const handleDogImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setImageError("Please select a valid image file (JPG, PNG, WEBP).");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setImageError("Image size 2MB se kam rakhein.");
+      return;
+    }
+
+    setImageError("");
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setNewDog((prev) => ({
+        ...prev,
+        image: typeof reader.result === "string" ? reader.result : "",
+      }));
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleAddDog = async (e) => {
     e.preventDefault();
-    if (!newDog.name || !newDog.breed || !newDog.age) return;
+    if (!newDog.name || !newDog.breed || !newDog.age || imageError) return;
     try {
       const res = await fetch(`${API_URL}/api/dogs`, {
         method: "POST",
         headers: getAuthHeaders(),
         body: JSON.stringify({
           ...newDog,
-          image:
-            newDog.image ||
-            "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80",
+          image: newDog.image || DEFAULT_DOG_IMAGE,
         }),
       });
       const data = await res.json();
       if (data.success) {
+        setImageError("");
         setNewDog({
           name: "",
           breed: "",
@@ -806,10 +837,38 @@ function AdminDashboard() {
                     }
                     className="admin-input"
                   />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleDogImageUpload}
+                    className="admin-input"
+                  />
                   <button type="submit" className="admin-primary-btn">
                     + Add Dog to Sanctuary
                   </button>
                 </form>
+
+                {imageError && (
+                  <div className="admin-row-alert" style={{ marginTop: 8 }}>
+                    {imageError}
+                  </div>
+                )}
+
+                {newDog.image && (
+                  <div style={{ marginTop: 10 }}>
+                    <img
+                      src={newDog.image}
+                      alt="Selected dog preview"
+                      style={{
+                        width: 96,
+                        height: 96,
+                        objectFit: "cover",
+                        borderRadius: 8,
+                        border: "1px solid #cbd5e1",
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="admin-box">
