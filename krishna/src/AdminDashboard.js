@@ -478,10 +478,37 @@ function AdminDashboard() {
     (sum, item) => sum + (Number(item.amount) || 0),
     0
   );
-  const onDutyStaff = staff.filter((s) => (s.status || "On Duty") === "On Duty").length;
+  const onDutyStaff = staff.filter(
+    (s) => (s.status || "On Duty") === "On Duty"
+  ).length;
+  const onLeaveStaff = staff.filter((s) => s.status === "On Leave").length;
+  const emergencyStaff = staff.filter((s) => s.status === "Emergency").length;
+  const availableDogsCount = dogs.filter(
+    (d) => (d.status || "Available") === "Available"
+  ).length;
+  const adoptedDogsCount = dogs.filter((d) => d.status === "Adopted").length;
+  const fedTodayCount = dogs.filter(
+    (d) => (d.feedingStatus || "Fed Today") === "Fed Today"
+  ).length;
   const activeAlerts =
     rescues.filter((r) => r.status !== "Rescued").length +
     adoptions.filter((a) => a.status === "Pending").length;
+
+  const renderSectionStatusBar = (title, pills) => (
+    <div className="admin-section-status-bar">
+      <strong>{title}</strong>
+      <div className="admin-status-pills-group">
+        {pills.map((pill) => (
+          <span
+            key={pill.label}
+            className={`admin-status-chip is-${pill.tone || "navy"}`}
+          >
+            {pill.label}: <strong>{pill.value}</strong>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
 
   const sidebarItems = [
     { id: "overview", label: "Executive Overview", icon: "📊" },
@@ -648,28 +675,20 @@ function AdminDashboard() {
           </div>
 
           <div className="admin-topbar-right">
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <div className="admin-search-wrap">
               <input
                 type="text"
                 placeholder="🔍 Search dogs, staff, donors, rescues..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="admin-search-input"
-                style={{ paddingRight: searchTerm ? "26px" : undefined }}
               />
               {searchTerm && (
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
                   aria-label="Clear search"
-                  style={{
-                    position: "absolute",
-                    right: "6px",
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    fontSize: "15px",
-                  }}
+                  className="admin-search-clear"
                 >
                   ×
                 </button>
@@ -686,25 +705,30 @@ function AdminDashboard() {
           </div>
         </header>
 
-        {toastMsg && (
-          <div
-            style={{
-              margin: "10px 24px 0",
-              padding: "8px 14px",
-              borderRadius: "8px",
-              background: "#0f172a",
-              color: "#f8fafc",
-              fontSize: "13px",
-              fontWeight: 500,
-            }}
-          >
-            ✓ {toastMsg}
-          </div>
-        )}
+        {toastMsg && <div className="admin-toast-banner">✓ {toastMsg}</div>}
 
         <div className="admin-workspace">
           {activeTab === "overview" && (
             <>
+              {renderSectionStatusBar("Live Sanctuary Status", [
+                {
+                  label: "Available Dogs",
+                  value: availableDogsCount,
+                  tone: "green",
+                },
+                {
+                  label: "On Duty Staff",
+                  value: `${onDutyStaff}/${staff.length}`,
+                  tone: "navy",
+                },
+                { label: "Active Alerts", value: activeAlerts, tone: "red" },
+                {
+                  label: "Total Funds",
+                  value: `₹${totalDonations}`,
+                  tone: "amber",
+                },
+              ])}
+
               <div className="admin-kpi-grid">
                 <div
                   onClick={() => goToTab("donations")}
@@ -730,8 +754,7 @@ function AdminDashboard() {
                   </div>
                   <div className="admin-kpi-val">{dogs.length} Dogs</div>
                   <div className="admin-kpi-sub navy">
-                    {dogs.filter((d) => (d.status || "Available") === "Available").length}{" "}
-                    available • active care
+                    {availableDogsCount} available • active care
                   </div>
                 </div>
 
@@ -836,6 +859,16 @@ function AdminDashboard() {
 
           {activeTab === "diet" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Feeding & Medical Status", [
+                { label: "Fed Today", value: fedTodayCount, tone: "green" },
+                {
+                  label: "Pending Meal",
+                  value: Math.max(dogs.length - fedTodayCount, 0),
+                  tone: "amber",
+                },
+                { label: "Total Dogs", value: dogs.length, tone: "navy" },
+              ])}
+
               <h3 className="admin-box-title">
                 🩺 Master Veterinary Diet &amp; Medical Log ({filteredDogs.length})
               </h3>
@@ -901,6 +934,12 @@ function AdminDashboard() {
 
           {activeTab === "staff" && (
             <div className="admin-stack-lg">
+              {renderSectionStatusBar("Staff Duty Status", [
+                { label: "On Duty", value: onDutyStaff, tone: "green" },
+                { label: "On Leave", value: onLeaveStaff, tone: "amber" },
+                { label: "Emergency", value: emergencyStaff, tone: "red" },
+              ])}
+
               <div className="admin-box">
                 <h3 className="admin-box-title">
                   ➕ Hire / Register New Staff Member
@@ -1016,7 +1055,6 @@ function AdminDashboard() {
                               <a
                                 href={`tel:${m.phone}`}
                                 className="admin-sync-btn"
-                                style={{ textDecoration: "none" }}
                               >
                                 Call
                               </a>
@@ -1047,6 +1085,16 @@ function AdminDashboard() {
 
           {activeTab === "dogs" && (
             <div className="admin-stack-lg">
+              {renderSectionStatusBar("Sanctuary Dogs Status", [
+                {
+                  label: "Available",
+                  value: availableDogsCount,
+                  tone: "green",
+                },
+                { label: "Adopted", value: adoptedDogsCount, tone: "navy" },
+                { label: "Total Dogs", value: dogs.length, tone: "amber" },
+              ])}
+
               <div className="admin-box">
                 <h3 className="admin-box-title">
                   🐶 Add &amp; Manage Sanctuary Dogs
@@ -1134,19 +1182,11 @@ function AdminDashboard() {
                 )}
 
                 {newDog.image && (
-                  <div style={{ marginTop: 10 }}>
-                    <img
-                      src={newDog.image}
-                      alt="Selected dog preview"
-                      style={{
-                        width: 96,
-                        height: 96,
-                        objectFit: "cover",
-                        borderRadius: 8,
-                        border: "1px solid #cbd5e1",
-                      }}
-                    />
-                  </div>
+                  <img
+                    src={newDog.image}
+                    alt="Selected dog preview"
+                    className="admin-preview-img"
+                  />
                 )}
               </div>
 
@@ -1265,7 +1305,7 @@ function AdminDashboard() {
                               handleDogStatusChange(dog, e.target.value)
                             }
                             className="admin-input"
-                            style={{ padding: "5px 8px", width: "auto" }}
+                            style={{ width: "auto", minHeight: "36px" }}
                           >
                             {DOG_STATUSES.map((st) => (
                               <option key={st} value={st}>
@@ -1298,6 +1338,22 @@ function AdminDashboard() {
 
           {activeTab === "adoptions" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Adoption Requests Status", [
+                {
+                  label: "Pending",
+                  value: adoptions.filter(
+                    (a) => (a.status || "Pending") === "Pending"
+                  ).length,
+                  tone: "amber",
+                },
+                {
+                  label: "Approved",
+                  value: adoptions.filter((a) => a.status === "Approved").length,
+                  tone: "green",
+                },
+                { label: "Total", value: adoptions.length, tone: "navy" },
+              ])}
+
               <h3 className="admin-box-title">
                 🏠 Adoption Applications ({adoptions.length})
               </h3>
@@ -1368,6 +1424,19 @@ function AdminDashboard() {
 
           {activeTab === "rescues" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Rescue Alerts Status", [
+                {
+                  label: "Open / Dispatched",
+                  value: rescues.filter((r) => r.status !== "Rescued").length,
+                  tone: "red",
+                },
+                {
+                  label: "Rescued",
+                  value: rescues.filter((r) => r.status === "Rescued").length,
+                  tone: "green",
+                },
+              ])}
+
               <h3 className="admin-box-title">
                 🚨 Emergency Rescue Reports ({rescues.length})
               </h3>
@@ -1395,11 +1464,7 @@ function AdminDashboard() {
                           {r.status || "Reported"}
                         </span>
                         {r.phone && (
-                          <a
-                            href={`tel:${r.phone}`}
-                            className="admin-sync-btn"
-                            style={{ textDecoration: "none" }}
-                          >
+                          <a href={`tel:${r.phone}`} className="admin-sync-btn">
                             Call
                           </a>
                         )}
@@ -1429,6 +1494,21 @@ function AdminDashboard() {
 
           {activeTab === "volunteers" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Volunteer Applications Status", [
+                {
+                  label: "Pending",
+                  value: volunteers.filter(
+                    (v) => (v.status || "Pending") === "Pending"
+                  ).length,
+                  tone: "amber",
+                },
+                {
+                  label: "Approved",
+                  value: volunteers.filter((v) => v.status === "Approved").length,
+                  tone: "green",
+                },
+              ])}
+
               <h3 className="admin-box-title">
                 🤝 Registered Volunteers ({volunteers.length})
               </h3>
@@ -1491,6 +1571,21 @@ function AdminDashboard() {
 
           {activeTab === "inbox" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Inbox Status", [
+                {
+                  label: "Unread",
+                  value: contacts.filter(
+                    (c) => (c.status || "Unread") === "Unread"
+                  ).length,
+                  tone: "amber",
+                },
+                {
+                  label: "Resolved",
+                  value: contacts.filter((c) => c.status === "Resolved").length,
+                  tone: "green",
+                },
+              ])}
+
               <h3 className="admin-box-title">
                 ✉️ Help Desk Inquiries ({contacts.length})
               </h3>
@@ -1537,10 +1632,22 @@ function AdminDashboard() {
 
           {activeTab === "donations" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Donations Summary", [
+                {
+                  label: "Total Amount",
+                  value: `₹${totalDonations}`,
+                  tone: "green",
+                },
+                {
+                  label: "Verified Entries",
+                  value: donations.length,
+                  tone: "navy",
+                },
+              ])}
+
               <div className="admin-box-head">
                 <h3 className="admin-box-title">
-                  💰 Verified Sanctuary Donations ({donations.length}) • Total: ₹
-                  {totalDonations}
+                  💰 Verified Sanctuary Donations ({donations.length})
                 </h3>
                 {donations.length > 0 && (
                   <button
@@ -1582,6 +1689,19 @@ function AdminDashboard() {
 
           {activeTab === "users" && (
             <div className="admin-box">
+              {renderSectionStatusBar("Portal Accounts Status", [
+                {
+                  label: "Admins",
+                  value: users.filter((u) => u.role === "admin").length,
+                  tone: "amber",
+                },
+                {
+                  label: "Users",
+                  value: users.filter((u) => u.role !== "admin").length,
+                  tone: "navy",
+                },
+              ])}
+
               <h3 className="admin-box-title">
                 👥 Registered Portal Accounts ({users.length})
               </h3>
