@@ -13,17 +13,20 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [tabHistory, setTabHistory] = useState(["overview"]);
   const activeTab = tabHistory[tabHistory.length - 1];
+  const [statusFilter, setStatusFilter] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
 
   const goToTab = (nextTab) => {
+    setStatusFilter("All");
     setTabHistory((prev) =>
       prev[prev.length - 1] === nextTab ? prev : [...prev, nextTab]
     );
   };
 
   const handleStepBack = () => {
+    setStatusFilter("All");
     if (tabHistory.length > 1) {
       setTabHistory((prev) => prev.slice(0, -1));
     } else {
@@ -483,29 +486,93 @@ function AdminDashboard() {
   ).length;
   const onLeaveStaff = staff.filter((s) => s.status === "On Leave").length;
   const emergencyStaff = staff.filter((s) => s.status === "Emergency").length;
+
   const availableDogsCount = dogs.filter(
     (d) => (d.status || "Available") === "Available"
   ).length;
   const adoptedDogsCount = dogs.filter((d) => d.status === "Adopted").length;
+  const treatmentDogsCount = dogs.filter(
+    (d) => d.status === "Under Treatment"
+  ).length;
+
   const fedTodayCount = dogs.filter(
     (d) => (d.feedingStatus || "Fed Today") === "Fed Today"
   ).length;
-  const activeAlerts =
-    rescues.filter((r) => r.status !== "Rescued").length +
-    adoptions.filter((a) => a.status === "Pending").length;
+  const pendingMealCount = Math.max(dogs.length - fedTodayCount, 0);
 
-  const renderSectionStatusBar = (title, pills) => (
+  const pendingAdoptionsCount = adoptions.filter(
+    (a) => (a.status || "Pending") === "Pending"
+  ).length;
+  const approvedAdoptionsCount = adoptions.filter(
+    (a) => a.status === "Approved"
+  ).length;
+  const rejectedAdoptionsCount = adoptions.filter(
+    (a) => a.status === "Rejected"
+  ).length;
+
+  const openRescuesCount = rescues.filter((r) => r.status !== "Rescued").length;
+  const rescuedCount = rescues.filter((r) => r.status === "Rescued").length;
+
+  const pendingVolunteersCount = volunteers.filter(
+    (v) => (v.status || "Pending") === "Pending"
+  ).length;
+  const approvedVolunteersCount = volunteers.filter(
+    (v) => v.status === "Approved"
+  ).length;
+
+  const unreadContactsCount = contacts.filter(
+    (c) => (c.status || "Unread") === "Unread"
+  ).length;
+  const resolvedContactsCount = contacts.filter(
+    (c) => c.status === "Resolved"
+  ).length;
+
+  const adminUsersCount = users.filter((u) => u.role === "admin").length;
+  const regularUsersCount = users.filter((u) => u.role !== "admin").length;
+
+  const activeAlerts = openRescuesCount + pendingAdoptionsCount;
+
+  const renderSectionStatusBar = (title, pills, onQuickJump) => (
     <div className="admin-section-status-bar">
       <strong>{title}</strong>
-      <div className="admin-status-pills-group">
-        {pills.map((pill) => (
-          <span
-            key={pill.label}
-            className={`admin-status-chip is-${pill.tone || "navy"}`}
-          >
-            {pill.label}: <strong>{pill.value}</strong>
-          </span>
-        ))}
+      <div className="admin-status-pills-group" role="group" aria-label={title}>
+        <button
+          type="button"
+          onClick={() => setStatusFilter("All")}
+          className={`admin-status-chip is-navy ${
+            statusFilter === "All" ? "is-active" : ""
+          }`}
+        >
+          All
+        </button>
+        {pills.map((pill) => {
+          const filterKey = pill.filterValue || pill.label;
+          const isSelected = statusFilter === filterKey;
+          return (
+            <button
+              key={pill.label}
+              type="button"
+              onClick={() => {
+                if (typeof pill.onClick === "function") {
+                  pill.onClick();
+                  return;
+                }
+                if (typeof onQuickJump === "function") {
+                  onQuickJump(filterKey);
+                  return;
+                }
+                setStatusFilter((prev) =>
+                  prev === filterKey ? "All" : filterKey
+                );
+              }}
+              className={`admin-status-chip is-${pill.tone || "navy"} ${
+                isSelected ? "is-active" : ""
+              }`}
+            >
+              {pill.label}: <strong>{pill.value}</strong>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -715,17 +782,31 @@ function AdminDashboard() {
                   label: "Available Dogs",
                   value: availableDogsCount,
                   tone: "green",
+                  onClick: () => goToTab("dogs"),
                 },
                 {
                   label: "On Duty Staff",
                   value: `${onDutyStaff}/${staff.length}`,
                   tone: "navy",
+                  onClick: () => goToTab("staff"),
                 },
-                { label: "Active Alerts", value: activeAlerts, tone: "red" },
                 {
-                  label: "Total Funds",
-                  value: `₹${totalDonations}`,
+                  label: "Open Alerts",
+                  value: activeAlerts,
+                  tone: "red",
+                  onClick: () => goToTab("rescues"),
+                },
+                {
+                  label: "Fed Today",
+                  value: `${fedTodayCount}/${dogs.length}`,
                   tone: "amber",
+                  onClick: () => goToTab("diet"),
+                },
+                {
+                  label: "Donations",
+                  value: `₹${totalDonations}`,
+                  tone: "green",
+                  onClick: () => goToTab("donations"),
                 },
               ])}
 
@@ -860,74 +941,96 @@ function AdminDashboard() {
           {activeTab === "diet" && (
             <div className="admin-box">
               {renderSectionStatusBar("Feeding & Medical Status", [
-                { label: "Fed Today", value: fedTodayCount, tone: "green" },
+                {
+                  label: "Fed Today",
+                  filterValue: "Fed Today",
+                  value: fedTodayCount,
+                  tone: "green",
+                },
                 {
                   label: "Pending Meal",
-                  value: Math.max(dogs.length - fedTodayCount, 0),
+                  filterValue: "Pending Meal",
+                  value: pendingMealCount,
                   tone: "amber",
                 },
-                { label: "Total Dogs", value: dogs.length, tone: "navy" },
+                {
+                  label: "Total Dogs",
+                  filterValue: "All",
+                  value: dogs.length,
+                  tone: "navy",
+                },
               ])}
 
               <h3 className="admin-box-title">
                 🩺 Master Veterinary Diet &amp; Medical Log ({filteredDogs.length})
               </h3>
               <div className="admin-category-groups">
-                {dogCategories.map((group) => (
-                  <div
-                    key={group.key}
-                    className={`admin-category-group tone-${group.tone}`}
-                  >
-                    <div className="admin-category-head">
-                      <strong>{group.title}</strong>
-                      <span className="admin-category-pill">
-                        {group.badge} • {group.items.length}
-                      </span>
-                    </div>
+                {dogCategories.map((group) => {
+                  const visibleItems = group.items.filter(
+                    (dog) =>
+                      statusFilter === "All" ||
+                      (dog.feedingStatus || "Fed Today") === statusFilter
+                  );
 
-                    {group.items.length === 0 ? (
-                      <div className="admin-category-empty">
-                        No records in this category.
+                  return (
+                    <div
+                      key={group.key}
+                      className={`admin-category-group tone-${group.tone}`}
+                    >
+                      <div className="admin-category-head">
+                        <strong>{group.title}</strong>
+                        <span className="admin-category-pill">
+                          {group.badge} • {visibleItems.length}
+                        </span>
                       </div>
-                    ) : (
-                      <div className="admin-stack-sm">
-                        {group.items.map((dog) => (
-                          <div key={dog._id || dog.name} className="admin-row-card">
-                            <div className="admin-row-main">
-                              <strong className="admin-row-title">
-                                {dog.name} • {dog.breed} ({dog.age})
-                              </strong>
-                              <div className="admin-row-sub">
-                                <strong>Meal Chart:</strong>{" "}
-                                {dog.dietPlan || dog.diet}
+
+                      {visibleItems.length === 0 ? (
+                        <div className="admin-category-empty">
+                          No records in this category.
+                        </div>
+                      ) : (
+                        <div className="admin-stack-sm">
+                          {visibleItems.map((dog) => (
+                            <div
+                              key={dog._id || dog.name}
+                              className="admin-row-card"
+                            >
+                              <div className="admin-row-main">
+                                <strong className="admin-row-title">
+                                  {dog.name} • {dog.breed} ({dog.age})
+                                </strong>
+                                <div className="admin-row-sub">
+                                  <strong>Meal Chart:</strong>{" "}
+                                  {dog.dietPlan || dog.diet}
+                                </div>
+                                <div className="admin-row-meta">
+                                  <strong>Vet:</strong>{" "}
+                                  {dog.assignedDoctor || dog.doctor} |{" "}
+                                  <strong>Caretaker:</strong>{" "}
+                                  {dog.assignedCaretaker || dog.caretaker}
+                                </div>
                               </div>
-                              <div className="admin-row-meta">
-                                <strong>Vet:</strong>{" "}
-                                {dog.assignedDoctor || dog.doctor} |{" "}
-                                <strong>Caretaker:</strong>{" "}
-                                {dog.assignedCaretaker || dog.caretaker}
+                              <div className="admin-action-inline">
+                                <span className="admin-badge-slate">
+                                  {dog.medicalStatus || dog.status || "Healthy"}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleFeedingToggle(dog)}
+                                  className="admin-sync-btn"
+                                >
+                                  {dog.feedingStatus === "Fed Today"
+                                    ? "Fed Today ✓"
+                                    : "Mark Fed"}
+                                </button>
                               </div>
                             </div>
-                            <div className="admin-action-inline">
-                              <span className="admin-badge-slate">
-                                {dog.medicalStatus || dog.status || "Healthy"}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleFeedingToggle(dog)}
-                                className="admin-sync-btn"
-                              >
-                                {dog.feedingStatus === "Fed Today"
-                                  ? "Fed Today ✓"
-                                  : "Mark Fed"}
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -935,9 +1038,24 @@ function AdminDashboard() {
           {activeTab === "staff" && (
             <div className="admin-stack-lg">
               {renderSectionStatusBar("Staff Duty Status", [
-                { label: "On Duty", value: onDutyStaff, tone: "green" },
-                { label: "On Leave", value: onLeaveStaff, tone: "amber" },
-                { label: "Emergency", value: emergencyStaff, tone: "red" },
+                {
+                  label: "On Duty",
+                  filterValue: "On Duty",
+                  value: onDutyStaff,
+                  tone: "green",
+                },
+                {
+                  label: "On Leave",
+                  filterValue: "On Leave",
+                  value: onLeaveStaff,
+                  tone: "amber",
+                },
+                {
+                  label: "Emergency",
+                  filterValue: "Emergency",
+                  value: emergencyStaff,
+                  tone: "red",
+                },
               ])}
 
               <div className="admin-box">
@@ -1030,53 +1148,63 @@ function AdminDashboard() {
                   <p className="admin-empty-text">No staff members added yet.</p>
                 ) : (
                   <div className="admin-stack-sm">
-                    {staff.map((m) => {
-                      const st = m.status || "On Duty";
-                      return (
-                        <div key={m._id} className="admin-row-card">
-                          <div className="admin-row-main">
-                            <strong className="admin-row-title">{m.name}</strong>{" "}
-                            <span className="admin-badge-amber">{m.role}</span>{" "}
-                            <span
-                              className={
-                                st === "On Duty"
-                                  ? "admin-badge-green"
-                                  : "admin-badge-slate"
-                              }
-                            >
-                              {st}
-                            </span>
-                            <div className="admin-row-sub">
-                              {m.specialization} • {m.shift} • 📞 {m.phone}
+                    {staff
+                      .filter(
+                        (m) =>
+                          statusFilter === "All" ||
+                          (m.status || "On Duty") === statusFilter
+                      )
+                      .map((m) => {
+                        const st = m.status || "On Duty";
+                        return (
+                          <div key={m._id} className="admin-row-card">
+                            <div className="admin-row-main">
+                              <strong className="admin-row-title">
+                                {m.name}
+                              </strong>{" "}
+                              <span className="admin-badge-amber">
+                                {m.role}
+                              </span>{" "}
+                              <span
+                                className={
+                                  st === "On Duty"
+                                    ? "admin-badge-green"
+                                    : "admin-badge-slate"
+                                }
+                              >
+                                {st}
+                              </span>
+                              <div className="admin-row-sub">
+                                {m.specialization} • {m.shift} • 📞 {m.phone}
+                              </div>
                             </div>
-                          </div>
-                          <div className="admin-action-inline">
-                            {m.phone && (
-                              <a
-                                href={`tel:${m.phone}`}
+                            <div className="admin-action-inline">
+                              {m.phone && (
+                                <a
+                                  href={`tel:${m.phone}`}
+                                  className="admin-sync-btn"
+                                >
+                                  Call
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleStaffStatusToggle(m)}
                                 className="admin-sync-btn"
                               >
-                                Call
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleStaffStatusToggle(m)}
-                              className="admin-sync-btn"
-                            >
-                              Toggle Status
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteStaff(m._id, m.name)}
-                              className="admin-danger-btn"
-                            >
-                              Delete
-                            </button>
+                                Toggle Status
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStaff(m._id, m.name)}
+                                className="admin-danger-btn"
+                              >
+                                Delete
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
                   </div>
                 )}
               </div>
@@ -1088,11 +1216,22 @@ function AdminDashboard() {
               {renderSectionStatusBar("Sanctuary Dogs Status", [
                 {
                   label: "Available",
+                  filterValue: "Available",
                   value: availableDogsCount,
                   tone: "green",
                 },
-                { label: "Adopted", value: adoptedDogsCount, tone: "navy" },
-                { label: "Total Dogs", value: dogs.length, tone: "amber" },
+                {
+                  label: "Adopted",
+                  filterValue: "Adopted",
+                  value: adoptedDogsCount,
+                  tone: "navy",
+                },
+                {
+                  label: "Under Treatment",
+                  filterValue: "Under Treatment",
+                  value: treatmentDogsCount,
+                  tone: "amber",
+                },
               ])}
 
               <div className="admin-box">
@@ -1274,63 +1413,69 @@ function AdminDashboard() {
                   Sanctuary Dog Directory ({filteredDogs.length})
                 </h3>
                 <div className="admin-stack-sm">
-                  {filteredDogs.map((dog) => {
-                    const currentStatus = dog.status || "Available";
-                    return (
-                      <div key={dog._id} className="admin-row-card">
-                        <div className="admin-row-main">
-                          <div className="admin-row-title">
-                            <strong>{dog.name}</strong> ({dog.breed} •{" "}
-                            {dog.age}){" "}
-                            <span
-                              className={
-                                currentStatus === "Available"
-                                  ? "admin-badge-green"
-                                  : "admin-badge-amber"
+                  {filteredDogs
+                    .filter(
+                      (dog) =>
+                        statusFilter === "All" ||
+                        (dog.status || "Available") === statusFilter
+                    )
+                    .map((dog) => {
+                      const currentStatus = dog.status || "Available";
+                      return (
+                        <div key={dog._id} className="admin-row-card">
+                          <div className="admin-row-main">
+                            <div className="admin-row-title">
+                              <strong>{dog.name}</strong> ({dog.breed} •{" "}
+                              {dog.age}){" "}
+                              <span
+                                className={
+                                  currentStatus === "Available"
+                                    ? "admin-badge-green"
+                                    : "admin-badge-amber"
+                                }
+                              >
+                                {currentStatus}
+                              </span>
+                            </div>
+                            <div className="admin-row-sub">
+                              🩺 {dog.assignedDoctor || "Chief Vet"} • 🧹{" "}
+                              {dog.assignedCaretaker || "Kennel Boy"}
+                            </div>
+                          </div>
+                          <div className="admin-action-inline">
+                            <select
+                              aria-label={`Status for ${dog.name}`}
+                              value={currentStatus}
+                              onChange={(e) =>
+                                handleDogStatusChange(dog, e.target.value)
                               }
+                              className="admin-input"
+                              style={{ width: "auto", minHeight: "36px" }}
                             >
-                              {currentStatus}
-                            </span>
-                          </div>
-                          <div className="admin-row-sub">
-                            🩺 {dog.assignedDoctor || "Chief Vet"} • 🧹{" "}
-                            {dog.assignedCaretaker || "Kennel Boy"}
+                              {DOG_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => setEditingDog({ ...dog })}
+                              className="admin-sync-btn"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDog(dog._id, dog.name)}
+                              className="admin-danger-btn"
+                            >
+                              Delete
+                            </button>
                           </div>
                         </div>
-                        <div className="admin-action-inline">
-                          <select
-                            aria-label={`Status for ${dog.name}`}
-                            value={currentStatus}
-                            onChange={(e) =>
-                              handleDogStatusChange(dog, e.target.value)
-                            }
-                            className="admin-input"
-                            style={{ width: "auto", minHeight: "36px" }}
-                          >
-                            {DOG_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => setEditingDog({ ...dog })}
-                            className="admin-sync-btn"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDog(dog._id, dog.name)}
-                            className="admin-danger-btn"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </div>
             </div>
@@ -1341,17 +1486,22 @@ function AdminDashboard() {
               {renderSectionStatusBar("Adoption Requests Status", [
                 {
                   label: "Pending",
-                  value: adoptions.filter(
-                    (a) => (a.status || "Pending") === "Pending"
-                  ).length,
+                  filterValue: "Pending",
+                  value: pendingAdoptionsCount,
                   tone: "amber",
                 },
                 {
                   label: "Approved",
-                  value: adoptions.filter((a) => a.status === "Approved").length,
+                  filterValue: "Approved",
+                  value: approvedAdoptionsCount,
                   tone: "green",
                 },
-                { label: "Total", value: adoptions.length, tone: "navy" },
+                {
+                  label: "Rejected",
+                  filterValue: "Rejected",
+                  value: rejectedAdoptionsCount,
+                  tone: "red",
+                },
               ])}
 
               <h3 className="admin-box-title">
@@ -1363,60 +1513,70 @@ function AdminDashboard() {
                 </p>
               ) : (
                 <div className="admin-stack-sm">
-                  {adoptions.map((a) => (
-                    <div key={a._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong>{a.name}</strong> ({a.phone} • {a.email}) —
-                        Wants to adopt: <strong>{a.dog}</strong>
-                        <div className="admin-row-sub">{a.message}</div>
+                  {adoptions
+                    .filter(
+                      (a) =>
+                        statusFilter === "All" ||
+                        (a.status || "Pending") === statusFilter
+                    )
+                    .map((a) => (
+                      <div key={a._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <strong>{a.name}</strong> ({a.phone} • {a.email}) —
+                          Wants to adopt: <strong>{a.dog}</strong>
+                          <div className="admin-row-sub">{a.message}</div>
+                        </div>
+                        <div className="admin-action-inline">
+                          <span
+                            className={
+                              a.status === "Approved"
+                                ? "admin-badge-green"
+                                : a.status === "Rejected"
+                                ? "admin-badge-slate"
+                                : "admin-badge-amber"
+                            }
+                          >
+                            {a.status || "Pending"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleAdoptionStatus(a._id, "Pending")}
+                            className={`admin-pending-btn ${
+                              a.status === "Pending" ? "is-active" : ""
+                            }`}
+                          >
+                            {a.status === "Pending" ? "Pending ✓" : "Pending"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAdoptionStatus(a._id, "Approved")
+                            }
+                            className={`admin-approve-btn ${
+                              a.status === "Approved" ? "is-active" : ""
+                            }`}
+                          >
+                            {a.status === "Approved" ? "Approved ✓" : "Approve"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAdoptionStatus(a._id, "Rejected")
+                            }
+                            className="admin-sync-btn"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAdoption(a._id)}
+                            className="admin-danger-btn"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <div className="admin-action-inline">
-                        <span
-                          className={
-                            a.status === "Approved"
-                              ? "admin-badge-green"
-                              : a.status === "Rejected"
-                              ? "admin-badge-slate"
-                              : "admin-badge-amber"
-                          }
-                        >
-                          {a.status || "Pending"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleAdoptionStatus(a._id, "Pending")}
-                          className={`admin-pending-btn ${
-                            a.status === "Pending" ? "is-active" : ""
-                          }`}
-                        >
-                          {a.status === "Pending" ? "Pending ✓" : "Pending"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdoptionStatus(a._id, "Approved")}
-                          className={`admin-approve-btn ${
-                            a.status === "Approved" ? "is-active" : ""
-                          }`}
-                        >
-                          {a.status === "Approved" ? "Approved ✓" : "Approve"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleAdoptionStatus(a._id, "Rejected")}
-                          className="admin-sync-btn"
-                        >
-                          Reject
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAdoption(a._id)}
-                          className="admin-danger-btn"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               )}
             </div>
@@ -1427,12 +1587,14 @@ function AdminDashboard() {
               {renderSectionStatusBar("Rescue Alerts Status", [
                 {
                   label: "Open / Dispatched",
-                  value: rescues.filter((r) => r.status !== "Rescued").length,
+                  filterValue: "Open",
+                  value: openRescuesCount,
                   tone: "red",
                 },
                 {
                   label: "Rescued",
-                  value: rescues.filter((r) => r.status === "Rescued").length,
+                  filterValue: "Rescued",
+                  value: rescuedCount,
                   tone: "green",
                 },
               ])}
@@ -1446,47 +1608,61 @@ function AdminDashboard() {
                 </p>
               ) : (
                 <div className="admin-stack-sm">
-                  {rescues.map((r) => (
-                    <div key={r._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong>{r.reporterName}</strong> ({r.phone}) — 📍{" "}
-                        {r.location}
-                        <div className="admin-row-alert">{r.condition}</div>
+                  {rescues
+                    .filter((r) => {
+                      if (statusFilter === "All") return true;
+                      if (statusFilter === "Open")
+                        return r.status !== "Rescued";
+                      return (r.status || "Reported") === statusFilter;
+                    })
+                    .map((r) => (
+                      <div key={r._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <strong>{r.reporterName}</strong> ({r.phone}) — 📍{" "}
+                          {r.location}
+                          <div className="admin-row-alert">{r.condition}</div>
+                        </div>
+                        <div className="admin-action-inline">
+                          <span
+                            className={
+                              r.status === "Rescued"
+                                ? "admin-badge-green"
+                                : "admin-badge-amber"
+                            }
+                          >
+                            {r.status || "Reported"}
+                          </span>
+                          {r.phone && (
+                            <a
+                              href={`tel:${r.phone}`}
+                              className="admin-sync-btn"
+                            >
+                              Call
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRescueStatus(r._id, "Dispatched")
+                            }
+                            className="admin-sync-btn"
+                          >
+                            Dispatch
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRescueStatus(r._id, "Rescued")}
+                            className={`admin-approve-btn ${
+                              r.status === "Rescued" ? "is-active" : ""
+                            }`}
+                          >
+                            {r.status === "Rescued"
+                              ? "Rescued ✓"
+                              : "Mark Rescued"}
+                          </button>
+                        </div>
                       </div>
-                      <div className="admin-action-inline">
-                        <span
-                          className={
-                            r.status === "Rescued"
-                              ? "admin-badge-green"
-                              : "admin-badge-amber"
-                          }
-                        >
-                          {r.status || "Reported"}
-                        </span>
-                        {r.phone && (
-                          <a href={`tel:${r.phone}`} className="admin-sync-btn">
-                            Call
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleRescueStatus(r._id, "Dispatched")}
-                          className="admin-sync-btn"
-                        >
-                          Dispatch
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRescueStatus(r._id, "Rescued")}
-                          className={`admin-approve-btn ${
-                            r.status === "Rescued" ? "is-active" : ""
-                          }`}
-                        >
-                          {r.status === "Rescued" ? "Rescued ✓" : "Mark Rescued"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               )}
             </div>
@@ -1497,14 +1673,14 @@ function AdminDashboard() {
               {renderSectionStatusBar("Volunteer Applications Status", [
                 {
                   label: "Pending",
-                  value: volunteers.filter(
-                    (v) => (v.status || "Pending") === "Pending"
-                  ).length,
+                  filterValue: "Pending",
+                  value: pendingVolunteersCount,
                   tone: "amber",
                 },
                 {
                   label: "Approved",
-                  value: volunteers.filter((v) => v.status === "Approved").length,
+                  filterValue: "Approved",
+                  value: approvedVolunteersCount,
                   tone: "green",
                 },
               ])}
@@ -1518,52 +1694,60 @@ function AdminDashboard() {
                 </p>
               ) : (
                 <div className="admin-stack-sm">
-                  {volunteers.map((v) => (
-                    <div key={v._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong>{v.name}</strong> ({v.phone} • {v.email}) —
-                        Activity: <strong>{v.activity}</strong>
+                  {volunteers
+                    .filter(
+                      (v) =>
+                        statusFilter === "All" ||
+                        (v.status || "Pending") === statusFilter
+                    )
+                    .map((v) => (
+                      <div key={v._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <strong>{v.name}</strong> ({v.phone} • {v.email}) —
+                          Activity: <strong>{v.activity}</strong>
+                        </div>
+                        <div className="admin-action-inline">
+                          <span
+                            className={
+                              v.status === "Approved"
+                                ? "admin-badge-green"
+                                : "admin-badge-amber"
+                            }
+                          >
+                            {v.status || "Pending"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVolunteerStatus(v._id, "Pending")
+                            }
+                            className={`admin-pending-btn ${
+                              v.status === "Pending" ? "is-active" : ""
+                            }`}
+                          >
+                            {v.status === "Pending" ? "Pending ✓" : "Pending"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleVolunteerStatus(v._id, "Approved")
+                            }
+                            className={`admin-approve-btn ${
+                              v.status === "Approved" ? "is-active" : ""
+                            }`}
+                          >
+                            {v.status === "Approved" ? "Approved ✓" : "Approve"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteVolunteer(v._id)}
+                            className="admin-danger-btn"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <div className="admin-action-inline">
-                        <span
-                          className={
-                            v.status === "Approved"
-                              ? "admin-badge-green"
-                              : "admin-badge-amber"
-                          }
-                        >
-                          {v.status || "Pending"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleVolunteerStatus(v._id, "Pending")}
-                          className={`admin-pending-btn ${
-                            v.status === "Pending" ? "is-active" : ""
-                          }`}
-                        >
-                          {v.status === "Pending" ? "Pending ✓" : "Pending"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleVolunteerStatus(v._id, "Approved")
-                          }
-                          className={`admin-approve-btn ${
-                            v.status === "Approved" ? "is-active" : ""
-                          }`}
-                        >
-                          {v.status === "Approved" ? "Approved ✓" : "Approve"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteVolunteer(v._id)}
-                          className="admin-danger-btn"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               )}
             </div>
@@ -1574,14 +1758,14 @@ function AdminDashboard() {
               {renderSectionStatusBar("Inbox Status", [
                 {
                   label: "Unread",
-                  value: contacts.filter(
-                    (c) => (c.status || "Unread") === "Unread"
-                  ).length,
+                  filterValue: "Unread",
+                  value: unreadContactsCount,
                   tone: "amber",
                 },
                 {
                   label: "Resolved",
-                  value: contacts.filter((c) => c.status === "Resolved").length,
+                  filterValue: "Resolved",
+                  value: resolvedContactsCount,
                   tone: "green",
                 },
               ])}
@@ -1593,38 +1777,44 @@ function AdminDashboard() {
                 <p className="admin-empty-text">No messages received yet.</p>
               ) : (
                 <div className="admin-stack-sm">
-                  {contacts.map((c) => (
-                    <div key={c._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong>{c.name}</strong> ({c.email}): {c.message}
+                  {contacts
+                    .filter(
+                      (c) =>
+                        statusFilter === "All" ||
+                        (c.status || "Unread") === statusFilter
+                    )
+                    .map((c) => (
+                      <div key={c._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <strong>{c.name}</strong> ({c.email}): {c.message}
+                        </div>
+                        <div className="admin-action-inline">
+                          <span
+                            className={
+                              c.status === "Resolved"
+                                ? "admin-badge-green"
+                                : "admin-badge-amber"
+                            }
+                          >
+                            {c.status || "Unread"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleInboxStatus(c._id, "Resolved")}
+                            className="admin-sync-btn"
+                          >
+                            Mark Resolved
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMessage(c._id)}
+                            className="admin-danger-btn"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <div className="admin-action-inline">
-                        <span
-                          className={
-                            c.status === "Resolved"
-                              ? "admin-badge-green"
-                              : "admin-badge-amber"
-                          }
-                        >
-                          {c.status || "Unread"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleInboxStatus(c._id, "Resolved")}
-                          className="admin-sync-btn"
-                        >
-                          Mark Resolved
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMessage(c._id)}
-                          className="admin-danger-btn"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               )}
             </div>
@@ -1692,12 +1882,14 @@ function AdminDashboard() {
               {renderSectionStatusBar("Portal Accounts Status", [
                 {
                   label: "Admins",
-                  value: users.filter((u) => u.role === "admin").length,
+                  filterValue: "admin",
+                  value: adminUsersCount,
                   tone: "amber",
                 },
                 {
                   label: "Users",
-                  value: users.filter((u) => u.role !== "admin").length,
+                  filterValue: "user",
+                  value: regularUsersCount,
                   tone: "navy",
                 },
               ])}
@@ -1711,29 +1903,35 @@ function AdminDashboard() {
                 </p>
               ) : (
                 <div className="admin-stack-sm">
-                  {users.map((u) => (
-                    <div key={u._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong>{u.name}</strong> ({u.email})
+                  {users
+                    .filter(
+                      (u) =>
+                        statusFilter === "All" ||
+                        (u.role || "user") === statusFilter
+                    )
+                    .map((u) => (
+                      <div key={u._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <strong>{u.name}</strong> ({u.email})
+                        </div>
+                        <div className="admin-action-inline">
+                          <span
+                            className={`admin-role-badge ${
+                              u.role === "admin" ? "is-admin" : ""
+                            }`}
+                          >
+                            {u.role || "user"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleUserRoleToggle(u)}
+                            className="admin-sync-btn"
+                          >
+                            {u.role === "admin" ? "Make User" : "Make Admin"}
+                          </button>
+                        </div>
                       </div>
-                      <div className="admin-action-inline">
-                        <span
-                          className={`admin-role-badge ${
-                            u.role === "admin" ? "is-admin" : ""
-                          }`}
-                        >
-                          {u.role || "user"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleUserRoleToggle(u)}
-                          className="admin-sync-btn"
-                        >
-                          {u.role === "admin" ? "Make User" : "Make Admin"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               )}
             </div>
