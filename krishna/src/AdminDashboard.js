@@ -6,12 +6,16 @@ const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
 const DEFAULT_DOG_IMAGE =
   "https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80";
 
+const DOG_STATUSES = ["Available", "Adopted", "Under Treatment"];
+const STAFF_STATUSES = ["On Duty", "On Leave", "Emergency"];
+
 function AdminDashboard() {
   const navigate = useNavigate();
   const [tabHistory, setTabHistory] = useState(["overview"]);
   const activeTab = tabHistory[tabHistory.length - 1];
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
 
   const goToTab = (nextTab) => {
     setTabHistory((prev) =>
@@ -27,6 +31,13 @@ function AdminDashboard() {
     }
   };
 
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((curr) => (curr === msg ? "" : curr));
+    }, 2800);
+  };
+
   const [dogs, setDogs] = useState([]);
   const [staff, setStaff] = useState([]);
   const [adoptions, setAdoptions] = useState([]);
@@ -36,6 +47,7 @@ function AdminDashboard() {
   const [contacts, setContacts] = useState([]);
   const [users, setUsers] = useState([]);
   const [imageError, setImageError] = useState("");
+  const [editingDog, setEditingDog] = useState(null);
 
   const [newDog, setNewDog] = useState({
     name: "",
@@ -48,6 +60,8 @@ function AdminDashboard() {
     assignedCaretaker: "Ramesh Kumar (Kennel Boy)",
     dietPlan:
       "Morning: Boiled Eggs & Kibble | Evening: Boiled Chicken, Rice & Pumpkin",
+    medicalStatus: "Healthy & Vaccinated",
+    feedingStatus: "Fed Today",
     status: "Available",
     image: "",
   });
@@ -186,20 +200,88 @@ function AdminDashboard() {
           assignedCaretaker: "Ramesh Kumar (Kennel Boy)",
           dietPlan:
             "Morning: Boiled Eggs & Kibble | Evening: Boiled Chicken, Rice & Pumpkin",
+          medicalStatus: "Healthy & Vaccinated",
+          feedingStatus: "Fed Today",
           status: "Available",
           image: "",
         });
+        showToast("Dog added to sanctuary");
         fetchAllData();
       }
     } catch {}
   };
 
-  const handleDeleteDog = async (id) => {
+  const handleDogStatusChange = async (dog, nextStatus) => {
+    setDogs((prev) =>
+      prev.map((d) => (d._id === dog._id ? { ...d, status: nextStatus } : d))
+    );
+    try {
+      await fetch(`${API_URL}/api/dogs/${dog._id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      showToast(`${dog.name} status: ${nextStatus}`);
+    } catch {}
+  };
+
+  const handleFeedingToggle = async (dog) => {
+    const nextFeeding =
+      dog.feedingStatus === "Fed Today" ? "Pending Meal" : "Fed Today";
+    setDogs((prev) =>
+      prev.map((d) =>
+        d._id === dog._id ? { ...d, feedingStatus: nextFeeding } : d
+      )
+    );
+    try {
+      await fetch(`${API_URL}/api/dogs/${dog._id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ feedingStatus: nextFeeding }),
+      });
+      showToast(`${dog.name}: ${nextFeeding}`);
+    } catch {}
+  };
+
+  const handleSaveDogEdit = async (e) => {
+    e.preventDefault();
+    if (!editingDog?._id) return;
+    const payload = {
+      name: editingDog.name,
+      breed: editingDog.breed,
+      age: editingDog.age,
+      status: editingDog.status || "Available",
+      medicalStatus: editingDog.medicalStatus || "Healthy & Vaccinated",
+      feedingStatus: editingDog.feedingStatus || "Fed Today",
+      dietPlan: editingDog.dietPlan || "",
+      assignedDoctor: editingDog.assignedDoctor || "",
+      assignedCaretaker: editingDog.assignedCaretaker || "",
+    };
+
+    setDogs((prev) =>
+      prev.map((d) => (d._id === editingDog._id ? { ...d, ...payload } : d))
+    );
+    setEditingDog(null);
+
+    try {
+      await fetch(`${API_URL}/api/dogs/${editingDog._id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      showToast("Dog details updated");
+      fetchAllData();
+    } catch {}
+  };
+
+  const handleDeleteDog = async (id, name) => {
+    if (!window.confirm(`Delete ${name || "this dog"} from sanctuary?`)) return;
     try {
       await fetch(`${API_URL}/api/dogs/${id}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      showToast("Dog removed");
       fetchAllData();
     } catch {}
   };
@@ -223,17 +305,36 @@ function AdminDashboard() {
           shift: "Morning (7 AM - 3 PM)",
           status: "On Duty",
         });
+        showToast("Staff member added");
         fetchAllData();
       }
     } catch {}
   };
 
-  const handleDeleteStaff = async (id) => {
+  const handleStaffStatusToggle = async (member) => {
+    const idx = STAFF_STATUSES.indexOf(member.status || "On Duty");
+    const nextStatus = STAFF_STATUSES[(idx + 1) % STAFF_STATUSES.length];
+    setStaff((prev) =>
+      prev.map((m) => (m._id === member._id ? { ...m, status: nextStatus } : m))
+    );
+    try {
+      await fetch(`${API_URL}/api/staff/${member._id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      showToast(`${member.name}: ${nextStatus}`);
+    } catch {}
+  };
+
+  const handleDeleteStaff = async (id, name) => {
+    if (!window.confirm(`Remove ${name || "staff member"}?`)) return;
     try {
       await fetch(`${API_URL}/api/staff/${id}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      showToast("Staff removed");
       fetchAllData();
     } catch {}
   };
@@ -248,16 +349,19 @@ function AdminDashboard() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ status }),
       });
+      showToast(`Adoption marked ${status}`);
       fetchAllData();
     } catch {}
   };
 
   const handleDeleteAdoption = async (id) => {
+    if (!window.confirm("Delete this adoption application?")) return;
     try {
       await fetch(`${API_URL}/api/adoption/${id}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      showToast("Application deleted");
       fetchAllData();
     } catch {}
   };
@@ -272,16 +376,19 @@ function AdminDashboard() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ status }),
       });
+      showToast(`Volunteer marked ${status}`);
       fetchAllData();
     } catch {}
   };
 
   const handleDeleteVolunteer = async (id) => {
+    if (!window.confirm("Remove this volunteer record?")) return;
     try {
       await fetch(`${API_URL}/api/volunteer/${id}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      showToast("Volunteer removed");
       fetchAllData();
     } catch {}
   };
@@ -296,25 +403,82 @@ function AdminDashboard() {
         headers: getAuthHeaders(),
         body: JSON.stringify({ status }),
       });
+      showToast(`Rescue marked ${status}`);
       fetchAllData();
     } catch {}
   };
 
+  const handleInboxStatus = async (id, status) => {
+    setContacts((prev) =>
+      prev.map((item) => (item._id === id ? { ...item, status } : item))
+    );
+    try {
+      await fetch(`${API_URL}/api/contact/${id}`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status }),
+      });
+      showToast(`Inquiry marked ${status}`);
+    } catch {}
+  };
+
   const handleDeleteMessage = async (id) => {
+    if (!window.confirm("Delete this message?")) return;
     try {
       await fetch(`${API_URL}/api/contact/${id}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
+      showToast("Message deleted");
       fetchAllData();
     } catch {}
+  };
+
+  const handleUserRoleToggle = async (u) => {
+    const nextRole = u.role === "admin" ? "user" : "admin";
+    setUsers((prev) =>
+      prev.map((item) => (item._id === u._id ? { ...item, role: nextRole } : item))
+    );
+    try {
+      await fetch(`${API_URL}/api/admin/users/${u._id}/role`, {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ role: nextRole }),
+      });
+      showToast(`${u.name} role: ${nextRole}`);
+    } catch {}
+  };
+
+  const handleExportDonationsCsv = () => {
+    if (!donations.length) return;
+    const rows = [
+      ["Donor Name", "Email", "Payment Method", "Transaction ID", "Amount (INR)"],
+      ...donations.map((d) => [
+        d.donorName || "",
+        d.email || "",
+        d.paymentMethod || "",
+        d.transactionId || "",
+        d.amount || 0,
+      ]),
+    ];
+    const csv = rows
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "dogcanine-donations.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Donations CSV exported");
   };
 
   const totalDonations = donations.reduce(
     (sum, item) => sum + (Number(item.amount) || 0),
     0
   );
-  const onDutyStaff = staff.filter((s) => s.status === "On Duty").length;
+  const onDutyStaff = staff.filter((s) => (s.status || "On Duty") === "On Duty").length;
   const activeAlerts =
     rescues.filter((r) => r.status !== "Rescued").length +
     adoptions.filter((a) => a.status === "Pending").length;
@@ -389,27 +553,34 @@ function AdminDashboard() {
     },
   ];
 
-  const renderDogRow = (dog) => (
-    <div
-      key={dog._id || dog.name}
-      onClick={() => goToTab("diet")}
-      className="admin-row-card is-clickable"
-    >
-      <div className="admin-row-main">
-        <div className="admin-row-title">
-          🐶 {dog.name} ({dog.breed} • {dog.age || "Age N/A"})
+  const renderDogRow = (dog) => {
+    const feedStatus = dog.feedingStatus || "Fed Today";
+    return (
+      <div
+        key={dog._id || dog.name}
+        onClick={() => goToTab("diet")}
+        className="admin-row-card is-clickable"
+      >
+        <div className="admin-row-main">
+          <div className="admin-row-title">
+            🐶 {dog.name} ({dog.breed} • {dog.age || "Age N/A"})
+          </div>
+          <div className="admin-row-sub">Diet: {dog.dietPlan || dog.diet}</div>
+          <div className="admin-row-meta">
+            🩺 {dog.assignedDoctor || dog.doctor} • 🧹{" "}
+            {dog.assignedCaretaker || dog.caretaker}
+          </div>
         </div>
-        <div className="admin-row-sub">Diet: {dog.dietPlan || dog.diet}</div>
-        <div className="admin-row-meta">
-          🩺 {dog.assignedDoctor || dog.doctor} • 🧹{" "}
-          {dog.assignedCaretaker || dog.caretaker}
-        </div>
+        <span
+          className={
+            feedStatus === "Fed Today" ? "admin-badge-green" : "admin-badge-amber"
+          }
+        >
+          {feedStatus}
+        </span>
       </div>
-      <span className="admin-badge-green">
-        {dog.feedingStatus || "Fed Today"}
-      </span>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="admin-shell">
@@ -477,13 +648,33 @@ function AdminDashboard() {
           </div>
 
           <div className="admin-topbar-right">
-            <input
-              type="text"
-              placeholder="🔍 Search dogs, staff, donors, rescues..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="admin-search-input"
-            />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                type="text"
+                placeholder="🔍 Search dogs, staff, donors, rescues..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="admin-search-input"
+                style={{ paddingRight: searchTerm ? "26px" : undefined }}
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  aria-label="Clear search"
+                  style={{
+                    position: "absolute",
+                    right: "6px",
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: "15px",
+                  }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
             <span className="admin-online-pill">● Online</span>
             <button
               type="button"
@@ -494,6 +685,22 @@ function AdminDashboard() {
             </button>
           </div>
         </header>
+
+        {toastMsg && (
+          <div
+            style={{
+              margin: "10px 24px 0",
+              padding: "8px 14px",
+              borderRadius: "8px",
+              background: "#0f172a",
+              color: "#f8fafc",
+              fontSize: "13px",
+              fontWeight: 500,
+            }}
+          >
+            ✓ {toastMsg}
+          </div>
+        )}
 
         <div className="admin-workspace">
           {activeTab === "overview" && (
@@ -523,7 +730,8 @@ function AdminDashboard() {
                   </div>
                   <div className="admin-kpi-val">{dogs.length} Dogs</div>
                   <div className="admin-kpi-sub navy">
-                    {dogs.length} fed today • active care
+                    {dogs.filter((d) => (d.status || "Available") === "Available").length}{" "}
+                    available • active care
                   </div>
                 </div>
 
@@ -667,9 +875,20 @@ function AdminDashboard() {
                                 {dog.assignedCaretaker || dog.caretaker}
                               </div>
                             </div>
-                            <span className="admin-badge-slate">
-                              {dog.medicalStatus || dog.status}
-                            </span>
+                            <div className="admin-action-inline">
+                              <span className="admin-badge-slate">
+                                {dog.medicalStatus || dog.status || "Healthy"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleFeedingToggle(dog)}
+                                className="admin-sync-btn"
+                              >
+                                {dog.feedingStatus === "Fed Today"
+                                  ? "Fed Today ✓"
+                                  : "Mark Fed"}
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -745,6 +964,19 @@ function AdminDashboard() {
                     </option>
                     <option value="Night Emergency">Night Emergency</option>
                   </select>
+                  <select
+                    value={newStaff.status}
+                    onChange={(e) =>
+                      setNewStaff({ ...newStaff, status: e.target.value })
+                    }
+                    className="admin-input"
+                  >
+                    {STAFF_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
                   <button type="submit" className="admin-primary-btn">
                     + Add to Staff
                   </button>
@@ -755,26 +987,60 @@ function AdminDashboard() {
                 <h3 className="admin-box-title">
                   👨‍⚕️ Veterinary Doctors &amp; Kennel Staff ({staff.length})
                 </h3>
-                <div className="admin-stack-sm">
-                  {staff.map((m) => (
-                    <div key={m._id} className="admin-row-card">
-                      <div className="admin-row-main">
-                        <strong className="admin-row-title">{m.name}</strong>{" "}
-                        <span className="admin-badge-amber">{m.role}</span>
-                        <div className="admin-row-sub">
-                          {m.specialization} • {m.shift} • 📞 {m.phone}
+                {staff.length === 0 ? (
+                  <p className="admin-empty-text">No staff members added yet.</p>
+                ) : (
+                  <div className="admin-stack-sm">
+                    {staff.map((m) => {
+                      const st = m.status || "On Duty";
+                      return (
+                        <div key={m._id} className="admin-row-card">
+                          <div className="admin-row-main">
+                            <strong className="admin-row-title">{m.name}</strong>{" "}
+                            <span className="admin-badge-amber">{m.role}</span>{" "}
+                            <span
+                              className={
+                                st === "On Duty"
+                                  ? "admin-badge-green"
+                                  : "admin-badge-slate"
+                              }
+                            >
+                              {st}
+                            </span>
+                            <div className="admin-row-sub">
+                              {m.specialization} • {m.shift} • 📞 {m.phone}
+                            </div>
+                          </div>
+                          <div className="admin-action-inline">
+                            {m.phone && (
+                              <a
+                                href={`tel:${m.phone}`}
+                                className="admin-sync-btn"
+                                style={{ textDecoration: "none" }}
+                              >
+                                Call
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleStaffStatusToggle(m)}
+                              className="admin-sync-btn"
+                            >
+                              Toggle Status
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStaff(m._id, m.name)}
+                              className="admin-danger-btn"
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteStaff(m._id)}
-                        className="admin-danger-btn"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -810,6 +1076,19 @@ function AdminDashboard() {
                     }
                     className="admin-input"
                   />
+                  <select
+                    value={newDog.status}
+                    onChange={(e) =>
+                      setNewDog({ ...newDog, status: e.target.value })
+                    }
+                    className="admin-input"
+                  >
+                    {DOG_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        Status: {st}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     placeholder="Assigned Vet Doctor"
                     value={newDog.assignedDoctor}
@@ -871,23 +1150,147 @@ function AdminDashboard() {
                 )}
               </div>
 
+              {editingDog && (
+                <div className="admin-box">
+                  <h3 className="admin-box-title">
+                    ✏️ Edit Dog — {editingDog.name}
+                  </h3>
+                  <form onSubmit={handleSaveDogEdit} className="admin-form-grid">
+                    <input
+                      placeholder="Dog Name"
+                      value={editingDog.name || ""}
+                      onChange={(e) =>
+                        setEditingDog({ ...editingDog, name: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                    <input
+                      placeholder="Breed"
+                      value={editingDog.breed || ""}
+                      onChange={(e) =>
+                        setEditingDog({ ...editingDog, breed: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                    <input
+                      placeholder="Age"
+                      value={editingDog.age || ""}
+                      onChange={(e) =>
+                        setEditingDog({ ...editingDog, age: e.target.value })
+                      }
+                      className="admin-input"
+                    />
+                    <select
+                      value={editingDog.status || "Available"}
+                      onChange={(e) =>
+                        setEditingDog({ ...editingDog, status: e.target.value })
+                      }
+                      className="admin-input"
+                    >
+                      {DOG_STATUSES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      placeholder="Medical Status"
+                      value={editingDog.medicalStatus || ""}
+                      onChange={(e) =>
+                        setEditingDog({
+                          ...editingDog,
+                          medicalStatus: e.target.value,
+                        })
+                      }
+                      className="admin-input"
+                    />
+                    <input
+                      placeholder="Diet Plan"
+                      value={editingDog.dietPlan || ""}
+                      onChange={(e) =>
+                        setEditingDog({
+                          ...editingDog,
+                          dietPlan: e.target.value,
+                        })
+                      }
+                      className="admin-input"
+                    />
+                    <button type="submit" className="admin-primary-btn">
+                      Save Changes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDog(null)}
+                      className="admin-sync-btn"
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                </div>
+              )}
+
               <div className="admin-box">
+                <h3 className="admin-box-title">
+                  Sanctuary Dog Directory ({filteredDogs.length})
+                </h3>
                 <div className="admin-stack-sm">
-                  {dogs.map((dog) => (
-                    <div key={dog._id} className="admin-row-card">
-                      <div className="admin-row-title">
-                        <strong>{dog.name}</strong> ({dog.breed} • {dog.age}) —{" "}
-                        <span className="admin-status-green">{dog.status}</span>
+                  {filteredDogs.map((dog) => {
+                    const currentStatus = dog.status || "Available";
+                    return (
+                      <div key={dog._id} className="admin-row-card">
+                        <div className="admin-row-main">
+                          <div className="admin-row-title">
+                            <strong>{dog.name}</strong> ({dog.breed} •{" "}
+                            {dog.age}){" "}
+                            <span
+                              className={
+                                currentStatus === "Available"
+                                  ? "admin-badge-green"
+                                  : "admin-badge-amber"
+                              }
+                            >
+                              {currentStatus}
+                            </span>
+                          </div>
+                          <div className="admin-row-sub">
+                            🩺 {dog.assignedDoctor || "Chief Vet"} • 🧹{" "}
+                            {dog.assignedCaretaker || "Kennel Boy"}
+                          </div>
+                        </div>
+                        <div className="admin-action-inline">
+                          <select
+                            aria-label={`Status for ${dog.name}`}
+                            value={currentStatus}
+                            onChange={(e) =>
+                              handleDogStatusChange(dog, e.target.value)
+                            }
+                            className="admin-input"
+                            style={{ padding: "5px 8px", width: "auto" }}
+                          >
+                            {DOG_STATUSES.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => setEditingDog({ ...dog })}
+                            className="admin-sync-btn"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteDog(dog._id, dog.name)}
+                            className="admin-danger-btn"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteDog(dog._id)}
-                        className="admin-danger-btn"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -912,7 +1315,17 @@ function AdminDashboard() {
                         <div className="admin-row-sub">{a.message}</div>
                       </div>
                       <div className="admin-action-inline">
-                        <span className="admin-status-navy">{a.status}</span>
+                        <span
+                          className={
+                            a.status === "Approved"
+                              ? "admin-badge-green"
+                              : a.status === "Rejected"
+                              ? "admin-badge-slate"
+                              : "admin-badge-amber"
+                          }
+                        >
+                          {a.status || "Pending"}
+                        </span>
                         <button
                           type="button"
                           onClick={() => handleAdoptionStatus(a._id, "Pending")}
@@ -929,7 +1342,14 @@ function AdminDashboard() {
                             a.status === "Approved" ? "is-active" : ""
                           }`}
                         >
-                          {a.status === "Approved" ? "Approved ✓" : "Approved"}
+                          {a.status === "Approved" ? "Approved ✓" : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAdoptionStatus(a._id, "Rejected")}
+                          className="admin-sync-btn"
+                        >
+                          Reject
                         </button>
                         <button
                           type="button"
@@ -965,15 +1385,30 @@ function AdminDashboard() {
                         <div className="admin-row-alert">{r.condition}</div>
                       </div>
                       <div className="admin-action-inline">
-                        <span className="admin-status-navy">{r.status}</span>
+                        <span
+                          className={
+                            r.status === "Rescued"
+                              ? "admin-badge-green"
+                              : "admin-badge-amber"
+                          }
+                        >
+                          {r.status || "Reported"}
+                        </span>
+                        {r.phone && (
+                          <a
+                            href={`tel:${r.phone}`}
+                            className="admin-sync-btn"
+                            style={{ textDecoration: "none" }}
+                          >
+                            Call
+                          </a>
+                        )}
                         <button
                           type="button"
-                          onClick={() => handleRescueStatus(r._id, "Reported")}
-                          className={`admin-pending-btn ${
-                            r.status !== "Rescued" ? "is-active" : ""
-                          }`}
+                          onClick={() => handleRescueStatus(r._id, "Dispatched")}
+                          className="admin-sync-btn"
                         >
-                          {r.status !== "Rescued" ? "Pending ✓" : "Pending"}
+                          Dispatch
                         </button>
                         <button
                           type="button"
@@ -982,7 +1417,7 @@ function AdminDashboard() {
                             r.status === "Rescued" ? "is-active" : ""
                           }`}
                         >
-                          {r.status === "Rescued" ? "Approved ✓" : "Approved"}
+                          {r.status === "Rescued" ? "Rescued ✓" : "Mark Rescued"}
                         </button>
                       </div>
                     </div>
@@ -1007,10 +1442,18 @@ function AdminDashboard() {
                     <div key={v._id} className="admin-row-card">
                       <div className="admin-row-main">
                         <strong>{v.name}</strong> ({v.phone} • {v.email}) —
-                        Activity: {v.activity} ({v.status})
+                        Activity: <strong>{v.activity}</strong>
                       </div>
                       <div className="admin-action-inline">
-                        <span className="admin-status-navy">{v.status}</span>
+                        <span
+                          className={
+                            v.status === "Approved"
+                              ? "admin-badge-green"
+                              : "admin-badge-amber"
+                          }
+                        >
+                          {v.status || "Pending"}
+                        </span>
                         <button
                           type="button"
                           onClick={() => handleVolunteerStatus(v._id, "Pending")}
@@ -1029,7 +1472,7 @@ function AdminDashboard() {
                             v.status === "Approved" ? "is-active" : ""
                           }`}
                         >
-                          {v.status === "Approved" ? "Approved ✓" : "Approved"}
+                          {v.status === "Approved" ? "Approved ✓" : "Approve"}
                         </button>
                         <button
                           type="button"
@@ -1060,13 +1503,31 @@ function AdminDashboard() {
                       <div className="admin-row-main">
                         <strong>{c.name}</strong> ({c.email}): {c.message}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMessage(c._id)}
-                        className="admin-danger-btn"
-                      >
-                        Delete
-                      </button>
+                      <div className="admin-action-inline">
+                        <span
+                          className={
+                            c.status === "Resolved"
+                              ? "admin-badge-green"
+                              : "admin-badge-amber"
+                          }
+                        >
+                          {c.status || "Unread"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleInboxStatus(c._id, "Resolved")}
+                          className="admin-sync-btn"
+                        >
+                          Mark Resolved
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMessage(c._id)}
+                          className="admin-danger-btn"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1076,9 +1537,21 @@ function AdminDashboard() {
 
           {activeTab === "donations" && (
             <div className="admin-box">
-              <h3 className="admin-box-title">
-                💰 Verified Sanctuary Donations ({donations.length})
-              </h3>
+              <div className="admin-box-head">
+                <h3 className="admin-box-title">
+                  💰 Verified Sanctuary Donations ({donations.length}) • Total: ₹
+                  {totalDonations}
+                </h3>
+                {donations.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExportDonationsCsv}
+                    className="admin-sync-btn"
+                  >
+                    ⬇ Export CSV
+                  </button>
+                )}
+              </div>
               {donations.length === 0 ? (
                 <p className="admin-empty-text">No donations recorded yet.</p>
               ) : (
@@ -1092,7 +1565,14 @@ function AdminDashboard() {
                         </span>
                         <div className="admin-row-sub">{d.email}</div>
                       </div>
-                      <strong className="admin-donation-amt">₹{d.amount}</strong>
+                      <div className="admin-action-inline">
+                        <span className="admin-badge-green">
+                          {d.status || "Verified"}
+                        </span>
+                        <strong className="admin-donation-amt">
+                          ₹{d.amount}
+                        </strong>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1116,13 +1596,22 @@ function AdminDashboard() {
                       <div className="admin-row-main">
                         <strong>{u.name}</strong> ({u.email})
                       </div>
-                      <span
-                        className={`admin-role-badge ${
-                          u.role === "admin" ? "is-admin" : ""
-                        }`}
-                      >
-                        {u.role}
-                      </span>
+                      <div className="admin-action-inline">
+                        <span
+                          className={`admin-role-badge ${
+                            u.role === "admin" ? "is-admin" : ""
+                          }`}
+                        >
+                          {u.role || "user"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleUserRoleToggle(u)}
+                          className="admin-sync-btn"
+                        >
+                          {u.role === "admin" ? "Make User" : "Make Admin"}
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
