@@ -22,7 +22,7 @@ const ADMIN_EMAILS = (
 // MIDDLEWARE
 // =====================================================
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "5mb" }));
 
 // =====================================================
 // MONGODB CONNECTION
@@ -75,7 +75,7 @@ const dogSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Available", "Adopted"],
+      enum: ["Available", "Adopted", "Under Treatment"],
       default: "Available",
     },
     assignedDoctor: {
@@ -88,12 +88,6 @@ const dogSchema = new mongoose.Schema(
     },
     medicalStatus: {
       type: String,
-      enum: [
-        "Healthy & Vaccinated",
-        "Under Medication",
-        "Deworming Due",
-        "Post-Surgery Recovery",
-      ],
       default: "Healthy & Vaccinated",
     },
     currentMedicine: {
@@ -151,7 +145,7 @@ const staffSchema = new mongoose.Schema(
     assignedKennel: { type: String, default: "Kennel Block A" },
     status: {
       type: String,
-      enum: ["On Duty", "On Leave"],
+      enum: ["On Duty", "On Leave", "Emergency"],
       default: "On Duty",
     },
   },
@@ -197,6 +191,11 @@ const contactSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true },
     message: { type: String, required: true, trim: true },
+    status: {
+      type: String,
+      enum: ["Unread", "Resolved"],
+      default: "Unread",
+    },
   },
   { timestamps: true }
 );
@@ -210,7 +209,7 @@ const rescueSchema = new mongoose.Schema(
     condition: { type: String, required: true, trim: true },
     status: {
       type: String,
-      enum: ["Reported", "In Treatment", "Rescued"],
+      enum: ["Reported", "Dispatched", "In Treatment", "Rescued"],
       default: "Reported",
     },
   },
@@ -225,6 +224,7 @@ const donationSchema = new mongoose.Schema(
     amount: { type: Number, required: true },
     paymentMethod: { type: String, default: "UPI / Online" },
     transactionId: { type: String, required: true },
+    status: { type: String, default: "Verified" },
   },
   { timestamps: true }
 );
@@ -667,7 +667,8 @@ app.get("/api/staff", async (req, res) => {
 
 app.post("/api/staff", authenticateToken, requireAdmin, async (req, res) => {
   try {
-    const { name, role, specialization, phone, shift, assignedKennel } = req.body;
+    const { name, role, specialization, phone, shift, assignedKennel, status } =
+      req.body;
     if (!name || !role || !phone) {
       return res.status(400).json({
         success: false,
@@ -688,6 +689,9 @@ app.post("/api/staff", authenticateToken, requireAdmin, async (req, res) => {
       phone: String(phone).trim(),
       shift: shift || "Morning (7 AM - 3 PM)",
       assignedKennel: String(assignedKennel || "Kennel Block A").trim(),
+      status: ["On Duty", "On Leave", "Emergency"].includes(status)
+        ? status
+        : "On Duty",
     });
 
     res.status(201).json({ success: true, member });
@@ -698,40 +702,48 @@ app.post("/api/staff", authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
+const updateStaffStatusHandler = async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid staff ID" });
+    }
+    const { status } = req.body;
+    if (!["On Duty", "On Leave", "Emergency"].includes(status)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid staff status" });
+    }
+    const member = await Staff.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    );
+    if (!member) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Staff member not found" });
+    }
+    res.json({ success: true, member });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to update staff status" });
+  }
+};
+
 app.patch(
   "/api/staff/:id/status",
   authenticateToken,
   requireAdmin,
-  async (req, res) => {
-    try {
-      if (!isValidObjectId(req.params.id)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid staff ID" });
-      }
-      const { status } = req.body;
-      if (!["On Duty", "On Leave"].includes(status)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid staff status" });
-      }
-      const member = await Staff.findByIdAndUpdate(
-        req.params.id,
-        { status },
-        { new: true }
-      );
-      if (!member) {
-        return res
-          .status(404)
-          .json({ success: false, message: "Staff member not found" });
-      }
-      res.json({ success: true, member });
-    } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: "Failed to update staff status" });
-    }
-  }
+  updateStaffStatusHandler
+);
+app.patch(
+  "/api/staff/:id",
+  authenticateToken,
+  requireAdmin,
+  updateStaffStatusHandler
 );
 
 app.delete("/api/staff/:id", authenticateToken, requireAdmin, async (req, res) => {
@@ -783,6 +795,8 @@ app.post("/api/dogs", authenticateToken, requireAdmin, async (req, res) => {
       currentMedicine,
       dietPlan,
       restrictedFoods,
+      feedingStatus,
+      status,
     } = req.body;
 
     if (!name || !breed || !age || !description) {
@@ -812,6 +826,10 @@ app.post("/api/dogs", authenticateToken, requireAdmin, async (req, res) => {
       restrictedFoods:
         restrictedFoods ||
         "No Chocolate, Onion, Garlic, Spicy Food, or Cooked Bones",
+      feedingStatus: feedingStatus || "Fed Today",
+      status: ["Available", "Adopted", "Under Treatment"].includes(status)
+        ? status
+        : "Available",
     });
 
     res.status(201).json({ success: true, dog });
@@ -820,49 +838,58 @@ app.post("/api/dogs", authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
+const updateDogHandler = async (req, res) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid dog ID" });
+    }
+    const allowedUpdates = [
+      "name",
+      "breed",
+      "age",
+      "gender",
+      "description",
+      "image",
+      "assignedDoctor",
+      "assignedCaretaker",
+      "medicalStatus",
+      "currentMedicine",
+      "dietPlan",
+      "restrictedFoods",
+      "feedingStatus",
+      "status",
+    ];
+    const updates = {};
+    allowedUpdates.forEach((key) => {
+      if (req.body[key] !== undefined) {
+        updates[key] = req.body[key];
+      }
+    });
+
+    const dog = await Dog.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+    });
+    if (!dog) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Dog not found" });
+    }
+    res.json({ success: true, dog });
+  } catch (error) {
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to update dog care details" });
+  }
+};
+
+app.patch("/api/dogs/:id", authenticateToken, requireAdmin, updateDogHandler);
 app.patch(
   "/api/dogs/:id/care",
   authenticateToken,
   requireAdmin,
-  async (req, res) => {
-    try {
-      if (!isValidObjectId(req.params.id)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid dog ID" });
-      }
-      const allowedUpdates = [
-        "assignedDoctor",
-        "assignedCaretaker",
-        "medicalStatus",
-        "currentMedicine",
-        "dietPlan",
-        "restrictedFoods",
-        "feedingStatus",
-        "status",
-      ];
-      const updates = {};
-      allowedUpdates.forEach((key) => {
-        if (req.body[key] !== undefined) {
-          updates[key] = req.body[key];
-        }
-      });
-
-      const dog = await Dog.findByIdAndUpdate(req.params.id, updates, {
-        new: true,
-      });
-      if (!dog) {
-        return res
-          .status(404)
-          .json({ success: false, message: "Dog not found" });
-      }
-      res.json({ success: true, dog });
-    } catch (error) {
-      res
-        .status(500)
-        .json({ success: false, message: "Failed to update dog care details" });
-    }
-  }
+  updateDogHandler
 );
 
 app.delete("/api/dogs/:id", authenticateToken, requireAdmin, async (req, res) => {
@@ -1170,6 +1197,40 @@ app.get("/api/contact", authenticateToken, requireAdmin, async (req, res) => {
   }
 });
 
+app.patch(
+  "/api/contact/:id",
+  authenticateToken,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      if (!isValidObjectId(req.params.id)) {
+        return res.status(400).json({ success: false, message: "Invalid ID" });
+      }
+      const { status } = req.body;
+      if (!["Unread", "Resolved"].includes(status)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid status" });
+      }
+      const contact = await Contact.findByIdAndUpdate(
+        req.params.id,
+        { status },
+        { new: true }
+      );
+      if (!contact) {
+        return res
+          .status(404)
+          .json({ success: false, message: "Message not found" });
+      }
+      res.json({ success: true, contact });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ success: false, message: "Failed to update message status" });
+    }
+  }
+);
+
 app.delete(
   "/api/contact/:id",
   authenticateToken,
@@ -1257,7 +1318,7 @@ app.patch(
         return res.status(400).json({ success: false, message: "Invalid ID" });
       }
       const { status } = req.body;
-      if (!["Reported", "In Treatment", "Rescued"].includes(status)) {
+      if (!["Reported", "Dispatched", "In Treatment", "Rescued"].includes(status)) {
         return res
           .status(400)
           .json({ success: false, message: "Invalid status" });
@@ -1343,7 +1404,7 @@ app.get("/api/donation", authenticateToken, requireAdmin, async (req, res) => {
 });
 
 // =====================================================
-// ADMIN USERS LIST ROUTE
+// ADMIN USERS LIST & ROLE ROUTES
 // =====================================================
 
 app.get(
@@ -1359,6 +1420,40 @@ app.get(
         success: false,
         message: "Failed to load users list.",
       });
+    }
+  }
+);
+
+app.patch(
+  "/api/admin/users/:id/role",
+  authenticateToken,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      if (!isValidObjectId(req.params.id)) {
+        return res.status(400).json({ success: false, message: "Invalid ID" });
+      }
+      const { role } = req.body;
+      if (!["user", "admin"].includes(role)) {
+        return res
+          .status(400)
+          .json({ success: false, message: "Invalid role" });
+      }
+      const user = await User.findByIdAndUpdate(
+        req.params.id,
+        { role },
+        { new: true, select: "-password" }
+      );
+      if (!user) {
+        return res
+          .status(404)
+          .json({ success: false, message: "User not found" });
+      }
+      res.json({ success: true, user });
+    } catch (error) {
+      res
+        .status(500)
+        .json({ success: false, message: "Failed to update user role" });
     }
   }
 );
